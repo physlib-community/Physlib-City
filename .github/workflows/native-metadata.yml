@@ -17,19 +17,19 @@ jobs:
     env:
       LAKE_CACHE_DIR: .lake/cache
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
       - run: node --test test/elaborated-pilot.test.mjs
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: leanprover-community/physlib
           ref: 85bb8f5df598f6701be57a70f06e08069e30589c
           path: .pilot-physlib
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: PierreSenellart/result-graph
           ref: 2ee55ff6e521eabe71ecddac797e12f64448a5b6
@@ -60,7 +60,7 @@ jobs:
           git diff --exit-code
       - name: Validate and enrich exact declaration identities
         run: node scripts/merge-elaborated-metadata.mjs pilot-evidence/snapshot.json pilot-evidence/native.json pilot-evidence/enriched-snapshot.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: native-metadata-evidence

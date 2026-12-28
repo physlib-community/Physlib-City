@@ -1,6 +1,6 @@
 # AGENTS.md — working agreement
 
-Repository: Sudo-RR/Physlib-knowledge-graph. Default branch: master. Independent read-only companion to upstream PhysLib.
+Use the checked-out repository and its default branch. Packaging takes the destination from GITHUB_REPOSITORY. Independent read-only companion to upstream PhysLib.
 
 ## Read in this order
 1. [Current release and handover](docs/HANDOVER.md)
@@ -19,6 +19,8 @@ Current visual milestone is paused for collaborator review. Do not start additio
 - All cross-artifact joins require matching Physlib revision, Mathlib pin, Lean toolchain, extractor revision and hashes as applicable. Never fuzzy-match lexical command IDs to qualified names; do not silently use stale metadata. Mathlib coverage in the current visual companions is scoped. The separate opt-in headless backend may report complete kernel-constant inventory only for its verified pinned modules; this does not establish semantic-use completeness or change the visual scope.
 - API-map citations and TODOs are not completion claims. Proposed initiatives are separately namespaced and human-reviewed. No automatic upstream PRs, merges, claims of certification or endorsement. Follow upstream contributor policy.
 - K0–K7 remains planned: typed revision-aware model, SQLite-first, bounded read-only queries, no guessed equivalence or global declaration rendering. Do not build an agent/vector-store layer before its evidence contracts and query layer.
+
+For integration and release work read [community operations](docs/COMMUNITY.md). For independent graph exports, including aligned historical Frontier data, read [PhysRAG handover](docs/PHYSRAG-HANDOVER.md). Run PYTHON_BIN=python3 npm test to include backend guards.
 
 ## Approved UI
 Dusk-only full-detail oblique 3D, north-up navigation map, full-bleed workspace and resizable sidebar. Preserve camera controls and deep links, accessibility, motion pause/reduced-motion, source search, role signatures and scoped pipe hierarchy. No underground Mathlib or geographic labels. Keep rendering changes separate from data changes; do not revive historical UI. See Art specification for exact current visual parameters.

@@ -1,116 +1,824 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { readFile,mkdir,writeFile } from 'node:fs/promises';
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import {stationRoleLinks} from '../site/geneva-legibility.js';
-import {visibleCity,visibleComplex,excludedArea} from '../site/geneva-city-scope.js';
-import {districtColor} from '../site/geneva-district-palette.js';
-import {breathingCity} from '../site/geneva-breathing-city.js';
-import {boroughEnvelopes} from '../site/geneva-topdown-plan.js';
-import {masterplan} from '../site/geneva-g1-geometry.js';
-const root=path.resolve('dist/site'),out=path.resolve('dist/browser-evidence');
-await mkdir(out,{recursive:true});
-const production=JSON.parse(await readFile(path.join(root,'data/geneva-production.json'),'utf8'));
-let nativeManifest=null;try{nativeManifest=JSON.parse(await readFile(path.join(root,'data/geneva-native/manifest.json'),'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;}
-let companion=null;try{companion=JSON.parse(await readFile(path.join(root,'data/geneva-elaborated-manifest.json'),'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;}
-const visibleLayout=breathingCity(visibleCity(production.layout),production.model),visibleIds=new Set(visibleLayout.sites.map(t=>t.id)),visibleEdges=production.model.edges.filter(e=>visibleIds.has(e.from)&&visibleIds.has(e.to));
-const c=production.model.complexes.filter(visibleComplex).find(c=>c.id.includes('HamiltonianMechanics')&&c.buildings.some(b=>b.declarationIds.length))||production.model.complexes.filter(visibleComplex).find(c=>c.buildings.some(b=>b.declarationIds.length));
-assert(c,'Need a complex with recorded commands');
-const expectedUtility=stationRoleLinks(c,production.layout.buildings).length;
-const utilityFixture=production.model.complexes.filter(visibleComplex).find(x=>x.mathlib.length>0&&stationRoleLinks(x,production.layout.buildings).length>0);assert(utilityFixture,'Need a genuine Mathlib import-bearing complex');
-const expectedFixtureUtility=stationRoleLinks(utilityFixture,production.layout.buildings).length;
-const b=c.buildings.find(b=>b.declarationIds.length),record=production.declarationRecords.find(r=>b.declarationIds.includes(r.id));assert(record);
-const server=createServer(async(req,res)=>{try{const u=new URL(req.url,'http://localhost'),p=path.resolve(root,'.'+(u.pathname==='/'?'/index.html':decodeURIComponent(u.pathname)));if(!p.startsWith(root+path.sep))return res.writeHead(403).end();const body=await readFile(p);res.writeHead(200,{'Content-Type':({'.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css'})[path.extname(p)]||'application/octet-stream'}).end(body);}catch{res.writeHead(404).end();}});
-await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';
-let browser,page;const errors=[],metrics={revision:production.model.source.revision,complexes:production.layout.sites.length,phases:[]};
-async function freshBrowser(reducedMotion='reduce'){
- if(browser){await browser.close();browser=null;page=null;}
- browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
- page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion});page.setDefaultTimeout(90000);
- page.on('pageerror',e=>errors.push(e.message));page.on('console',msg=>{if(msg.type()==='error'&&/shader error|VALIDATE_STATUS|WebGLProgram|GL_INVALID/i.test(msg.text()))errors.push(msg.text());});
+import { stationRoleLinks } from '../site/geneva-legibility.js';
+import { visibleCity, visibleComplex, excludedArea } from '../site/geneva-city-scope.js';
+import { districtColor } from '../site/geneva-district-palette.js';
+import { breathingCity } from '../site/geneva-breathing-city.js';
+import { boroughEnvelopes } from '../site/geneva-topdown-plan.js';
+import { masterplan } from '../site/geneva-g1-geometry.js';
+const root = path.resolve('dist/site'),
+  out = path.resolve('dist/browser-evidence');
+await mkdir(out, { recursive: true });
+const production = JSON.parse(await readFile(path.join(root, 'data/geneva-production.json'), 'utf8'));
+let nativeManifest = null;
+try {
+  nativeManifest = JSON.parse(await readFile(path.join(root, 'data/geneva-native/manifest.json'), 'utf8'));
+} catch (e) {
+  if (e.code !== 'ENOENT') throw e;
 }
-const phase=name=>{metrics.phases.push(name);console.log('Browser phase passed: '+name);};
-async function screenshot(name){try{await page.screenshot({path:path.join(out,name),timeout:20000});}catch(e){console.warn('Optional screenshot unavailable: '+name+' '+e.message);}}
-async function waitForCity(){await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('source complexes')&&(Number(document.querySelector('#three')?.dataset.renderedFrames)>0||document.querySelector('#three')?.dataset.error),{},{timeout:90000});assert.equal(await page.locator('#three').getAttribute('data-error'),null,'3D fallback not acceptable in smoke');assert(await page.locator('#three canvas').isVisible());}
-try{
- await freshBrowser();
- let graphRequests=0;page.on('request',req=>{if(new URL(req.url()).pathname.endsWith('/geneva-elaborated.json'))graphRequests++;});
- await page.goto(url,{waitUntil:'domcontentloaded'});await waitForCity();
- assert.equal(await page.locator('#three').getAttribute('data-error'),null,'3D fallback not acceptable in smoke');
- assert(await page.locator('#three canvas').isVisible());assert((await page.locator('#status').textContent()).includes('source complexes'));
- const frame=()=>page.locator('#three').getAttribute('data-rendered-frames').then(Number);
- const renderStats=()=>page.locator('#three').getAttribute('data-render-metrics').then(JSON.parse);
- const nextFrame=async action=>{const previous=await frame();await action();await page.waitForFunction(n=>Number(document.querySelector('#three').dataset.renderedFrames)>n,previous);return renderStats();};
- const initialFull=await renderStats();assert.equal(initialFull.mode,'full');assert.equal(initialFull.coarseInstances,0);assert(initialFull.detailedInstances>0);assert(initialFull.pixelRatio>=2.8);assert.equal(initialFull.lighting,'dusk');assert.equal(initialFull.quality,'high');assert.equal(JSON.parse(await page.locator('#three').getAttribute('data-camera-pose')).viewMode,'oblique');assert(!(await page.locator('#citySidebar').isVisible()));for(const id of ['north','quality','geometryMode','dusk','rotate'])assert.equal(await page.locator('#'+id).count(),0);metrics.initial=initialFull;assert(Number(await page.locator('#three').getAttribute('data-network-module-pipes'))>0,'Network visible before selection');assert(Number(await page.locator('#three').getAttribute('data-network-mathlib-pipes'))>0);assert.equal(await page.locator('#togglePipes').getAttribute('aria-pressed'),'true');const fit=JSON.parse(await page.locator('#three').getAttribute('data-skyline-fit'));assert(fit.half<520,'Landing frame should fill more of the city viewport');metrics.skylineFit=fit;metrics.network={module:Number(await page.locator('#three').getAttribute('data-network-module-pipes')),utility:Number(await page.locator('#three').getAttribute('data-network-mathlib-pipes'))};const hierarchy=JSON.parse(await page.locator('#three').getAttribute('data-network-hierarchy'));assert.equal(hierarchy.level,'macro');assert.equal(hierarchy.skyTotal,visibleEdges.length);assert.equal(hierarchy.skyRepresented+hierarchy.skyHidden,visibleEdges.length);assert.equal(metrics.network.module,hierarchy.skyRoutes);assert(hierarchy.skyRoutes<=20&&hierarchy.skyRoutes<visibleEdges.length);assert(hierarchy.utilityShown<=24);const channelCounts=JSON.parse(await page.locator('#three').getAttribute('data-network-channels'));assert.equal(channelCounts.aggregate,hierarchy.skyRoutes);const bundleCounts=await page.locator('#map [data-aggregate-count]').evaluateAll(rows=>rows.map(x=>Number(x.dataset.aggregateCount)));assert.equal(bundleCounts.reduce((a,b)=>a+b,0),hierarchy.skyRepresented);metrics.network.hierarchy=hierarchy;assert.equal(channelCounts.mathlib,metrics.network.utility);metrics.network.channels=channelCounts;assert.equal(await page.locator('#subject option[value="SharedFoundations"]').count(),0);assert.equal(await page.locator('#map [data-map-building]').count(),visibleLayout.buildings.length+visibleLayout.stations.length);metrics.excludedComplexes=production.layout.sites.length-visibleLayout.sites.length;const regions=boroughEnvelopes(visibleLayout.sites,masterplan().frame,{buffer:10});assert.equal(await page.locator('#map [data-borough-area]').count(),regions.length);assert.equal(await page.locator('#map [data-borough-fill]').count(),regions.length);assert.equal(await page.locator('#map [data-borough-boundary]').count(),regions.length);assert.equal(await page.locator('#map [data-borough-area="SharedFoundations"]').count(),0);assert.equal(Number(await page.locator('#map [data-plan-roads]').getAttribute('data-plan-roads')),visibleLayout.civic.roads.length);assert.equal(await page.locator('#map [data-map-building] [data-roof-outline]').count(),visibleLayout.buildings.length);metrics.boroughPlan={regions:regions.length,cells:regions.reduce((n,r)=>n+r.cells,0),roads:visibleLayout.civic.roads.length};assert.equal(Number(await page.locator('#three').getAttribute('data-district-lights')),visibleLayout.buildings.length);assert.equal(await page.locator('#map [data-district-color]').count(),visibleLayout.buildings.length);const roofColors=await page.locator('#map [data-district-color]').evaluateAll(rows=>Object.fromEntries(rows.map(r=>[r.dataset.mapBuilding,r.dataset.districtColor])));for(const t of visibleLayout.buildings)assert.equal(roofColors[t.id],districtColor(t.area));metrics.districts={buildings:visibleLayout.buildings.length,subjects:new Set(visibleLayout.buildings.map(t=>t.area)).size};assert.equal(Number(await page.locator('#three').getAttribute('data-mathlib-stations')),visibleLayout.stations.length);assert.equal(Number(await page.locator('#three').getAttribute('data-active-mathlib-stations')),production.model.complexes.filter(visibleComplex).filter(x=>x.mathlib.length).length);assert(await page.locator('#semanticKey > summary').isVisible());
- // Nested details now have their own summary. Verify both controls independently.
- await page.locator('#semanticKey > summary').click();assert(await page.locator('#districtLegend > summary').isVisible());await page.locator('#districtLegend > summary').click();assert(await page.locator('#districtKey').isVisible());assert.equal(await page.locator('#districtKey [data-district]').count(),metrics.districts.subjects);await page.locator('#districtLegend > summary').click();await page.locator('#semanticKey > summary').click();assert(!(await page.locator('#districtKey').isVisible()));phase('district palette, roof identities and nested legend controls');
- assert.equal(await page.locator('header a[href="city-v2.html"]').count(),0);assert.equal(await page.locator('header a[href="city-c4.html"]').count(),0);assert(!/Lac Léman|RHÔNE|ARVE|La Jonction|Rive Droite|Rive Gauche|Outre-Arve/i.test(await page.locator('#map svg').textContent()));
- const canvasCoverage=await page.evaluate(()=>{const r=document.querySelector('#three canvas').getBoundingClientRect(),m=document.querySelector('main').getBoundingClientRect();return {width:r.width,height:r.height,viewportArea:r.width*r.height/(innerWidth*innerHeight),mainArea:r.width*r.height/(m.width*m.height),header:document.querySelector('header').getBoundingClientRect().height};});assert(canvasCoverage.mainArea>.99);assert(canvasCoverage.viewportArea>.94);assert(canvasCoverage.header<=40);metrics.workspace=canvasCoverage;assert.equal(await page.locator('#three').getAttribute('data-terrain-style'),'night-paving-flow');assert.equal(await page.locator('#three').getAttribute('data-river-animated'),'false');assert.equal(await page.locator('#three').getAttribute('data-river-time'),'0');const landingPose=JSON.parse(await page.locator('#three').getAttribute('data-camera-pose'));assert(landingPose.zoom>1);assert.equal(await page.locator('#three').getAttribute('data-city-label-style'),'screen-scaled-high-contrast');assert.equal(await page.locator('#three').getAttribute('data-city-label-font'),'14');assert(await page.locator('#quickSearch').isVisible());await screenshot('01-dusk-overview.png');
- // Frame count alone can advance for a previously queued redraw while the
- // reset click is being delivered. Await the rendered target pose instead.
- await page.locator('#resetView').click();
- await page.waitForFunction(()=>{const el=document.querySelector('#three'),pose=JSON.parse(el.dataset.cameraPose||'{}'),fit=JSON.parse(el.dataset.skylineFit||'{}');return pose.viewMode==='oblique'&&pose.zoom===1&&Math.abs(pose.yaw-.65)<1e-9&&Math.abs(pose.focusX-fit.x)<1e-6&&Math.abs(pose.focusZ-fit.z)<1e-6;},{},{timeout:90000});
- assert.equal(JSON.parse(await page.locator('#three').getAttribute('data-camera-pose')).zoom,1);
- await page.locator('#focusSelection').click();await page.waitForFunction(()=>JSON.parse(document.querySelector('#three').dataset.networkHierarchy).level==='meso');const meso=JSON.parse(await page.locator('#three').getAttribute('data-network-hierarchy'));assert(meso.skyRoutes<=40&&meso.utilityShown<=80);metrics.network.meso=meso;await page.locator('#resetView').click();await page.waitForFunction(()=>JSON.parse(document.querySelector('#three').dataset.networkHierarchy).level==='macro');await page.locator('#quickSearch').fill(c.id);assert(await page.locator('#citySidebar').isVisible());assert.equal(await page.locator('#searchSource').inputValue(),c.id);assert(await page.locator('#sourceList button').filter({hasText:c.id}).count()>0);await page.locator('#quickSearch').fill('');await page.locator('#closeSidebar').click();phase('full-bleed immersive workspace, full-fit overview and persistent search');
- const before=await frame();await page.waitForTimeout(1200);const after=await frame();
- metrics.idleFrames=after-before;metrics.drawCalls=Number(await page.locator('#three').getAttribute('data-draw-calls'));metrics.triangles=Number(await page.locator('#three').getAttribute('data-triangles'));assert(metrics.drawCalls>0&&metrics.triangles>0);assert(metrics.idleFrames<=2,'Reduced-motion renderer is continually redrawing');
- await page.locator('#togglePipes').click();assert.equal(await page.locator('#three').getAttribute('data-network-module-pipes'),'0');assert.equal(await page.locator('#map [data-network-channel]').count(),0);await page.locator('#togglePipes').click();assert(Number(await page.locator('#three').getAttribute('data-network-module-pipes'))>0);
- // Static OS-reduced session verifies default network and zero animation.
- assert.equal(await page.locator('#three').getAttribute('data-beam-renderer'),'overlay');
- assert(await page.locator('#beamOverlay canvas').isVisible());assert.equal(await page.locator('#three').getAttribute('data-beam-animated'),'false');assert.equal(await page.locator('#three').getAttribute('data-district-animated'),'false');assert.equal(await page.locator('#three').getAttribute('data-district-lighting-mode'),'complex-blanket');assert.equal(Number(await page.locator('#three').getAttribute('data-district-complexes')),new Set(visibleLayout.buildings.map(t=>t.complexId)).size);metrics.districts.lighting='complex-blanket';assert.equal(await page.locator('#three').getAttribute('data-role-lighting'),'depth-tested-emissive-signatures');assert.equal(await page.locator('#three').getAttribute('data-network-geometry'),'architectural-skywalk');const basic=visibleLayout.buildings.filter(t=>t.basicBearing).length;assert.equal(Number(await page.locator('#three').getAttribute('data-basic-buildings')),basic);assert.equal(await page.locator('#map [data-basic-marker]').count(),basic);assert.equal(await page.locator('#map [data-role-pattern]').count(),visibleLayout.buildings.length);assert(Number(await page.locator('#three').getAttribute('data-role-material-count'))>0);const signatureCounts=await page.locator('#map [data-role-pattern]').evaluateAll(rows=>rows.map(r=>[Number(r.dataset.rolePattern),r.querySelectorAll('[data-role-signature]').length]));for(const [role,count] of signatureCounts)assert.equal(count,[0,3,6,3,4][role]);metrics.districts.roleLighting='depth-tested-emissive-signatures';metrics.breathing=JSON.parse(await page.locator('#three').getAttribute('data-breathing'));assert.deepEqual(metrics.breathing,visibleLayout.breathing);
- await page.waitForFunction(()=>Number(document.querySelector('#three').dataset.beamFrames)>0);
- phase('default-on network with reduced motion');
- await page.locator('#toggleSidebar').click();assert(await page.locator('#citySidebar').isVisible());const originalWidth=(await page.locator('#citySidebar').boundingBox()).width,canvasWidth=(await page.locator('#three canvas').boundingBox()).width;await page.locator('#expandSidebar').click();assert((await page.locator('#citySidebar').boundingBox()).width>originalWidth);assert.equal((await page.locator('#three canvas').boundingBox()).width,canvasWidth);await page.locator('#expandSidebar').click();await page.locator('#sidebarGrip').focus();await page.keyboard.press('ArrowLeft');assert((await page.locator('#citySidebar').boundingBox()).width>originalWidth);await page.locator('#searchSource').fill(c.id);await page.locator('#sourceList button').filter({hasText:c.id}).first().click();await page.locator('#sourceDetails h3').waitFor();assert.equal(await page.locator('#sourceDetails h3').innerText(),c.id);
- await page.waitForFunction(()=>JSON.parse(document.querySelector('#three').dataset.renderMetrics).detailedDistricts>0);
- assert.equal(Number(await page.locator('#three').getAttribute('data-role-markers')),c.buildings.length);assert.equal(await page.locator('#complexKey [data-role-target]').count(),c.buildings.length+1);assert(Number(await page.locator('#three').getAttribute('data-module-pipes'))>0);const micro=JSON.parse(await page.locator('#three').getAttribute('data-network-hierarchy'));assert.equal(micro.level,'micro');assert(micro.skyRoutes<=28);assert.equal(micro.skyRoutes,Number(await page.locator('#three').getAttribute('data-module-pipes')));assert.equal(await page.locator('#map [data-aggregate-count]').count(),0);metrics.network.micro=micro;assert.equal(Number(await page.locator('#three').getAttribute('data-mathlib-pipes')),expectedUtility,'Selected complex utility links must match recorded direct imports, including zero');assert(await page.locator('#map [data-mathlib-station="active"]').count()>0);metrics.focus=await renderStats();assert.equal(metrics.focus.mode,'full');assert.equal(metrics.focus.coarseInstances,0);assert.equal(metrics.focus.lighting,'dusk');await screenshot('02-dusk-focus.png');
- // Exercise positive and empty Mathlib cases using exact production source evidence.
- await page.locator('#searchSource').fill(utilityFixture.id);await page.locator('#sourceList button').filter({hasText:utilityFixture.id}).first().click();assert.equal(await page.locator('#sourceDetails h3').innerText(),utilityFixture.id);assert.equal(Number(await page.locator('#three').getAttribute('data-mathlib-pipes')),expectedFixtureUtility);assert.equal(await page.locator('#map [data-pipe-channel="mathlib"]').count(),expectedFixtureUtility);assert.equal(await page.locator('#map [data-map-building='+JSON.stringify(utilityFixture.id+'::mathlib-station')+']').getAttribute('data-mathlib-station'),'active');
- metrics.utilityFixture={id:utilityFixture.id,expectedLinks:expectedFixtureUtility,original:c.id,originalLinks:expectedUtility};
- await page.locator('#searchSource').fill(c.id);await page.locator('#sourceList button').filter({hasText:c.id}).first().click();assert.equal(await page.locator('#sourceDetails h3').innerText(),c.id);assert.equal(Number(await page.locator('#three').getAttribute('data-mathlib-pipes')),expectedUtility);
- assert.equal(await page.locator('#map [data-selection]').getAttribute('visibility'),'visible');
- await page.locator('#closeSidebar').click();assert(!(await page.locator('#citySidebar').isVisible()));await page.locator('#toggleSidebar').click();assert(await page.locator('#citySidebar').isVisible());
- await page.locator('#declarationBrowser > summary').click();await page.locator('#declModule').selectOption(record.module);await page.locator('#declKind').selectOption(record.kind);await page.locator('#declQuery').fill(record.name);assert(await page.locator('#declResults a').filter({hasText:record.name}).count()>0);
- assert.equal(graphRequests,0,'Full extraction must not load before mathematical exploration');if(companion?.status==='available'){await page.locator('#elaboratedBrowser > summary').click();await page.waitForFunction(()=>document.querySelector('#elaboratedStatus')?.textContent.startsWith('Published companion'),{},{timeout:90000});assert(graphRequests>0);await page.locator('#elaboratedBrowser select').waitFor();assert((await page.locator('#elaboratedBrowser').textContent()).includes('recorded declarations'));metrics.elaborated=companion.counts;const snap=JSON.parse(await readFile(path.join(root,'data/geneva-elaborated.json'),'utf8'));const owner=production.contributor.owner;const ids=new Map(snap.declarations.map(d=>[d.id,d]));const edge=snap.dependencies.find(e=>ids.has(e.to)&&visibleIds.has(owner[ids.get(e.from).module])&&visibleIds.has(owner[ids.get(e.to).module])&&owner[ids.get(e.from).module]!==owner[ids.get(e.to).module]);assert(edge,'Need a cross-complex declaration edge');await page.locator('#declarationTravel > summary').click();await page.locator('#qualifiedQuery').fill(edge.from);await page.locator('#qualifiedResults button').filter({hasText:edge.from+' ·'}).first().click();assert.equal(await page.locator('[data-active-declaration]').getAttribute('data-active-declaration'),edge.from);assert.equal(new URL(page.url()).searchParams.get('declaration'),edge.from);assert(Number(await page.locator('#three').getAttribute('data-declaration-arcs'))>0);if(nativeManifest){assert.equal(nativeManifest.counts.matched,snap.declarations.length);const native=page.locator('#qualifiedDetail [data-native-metadata]');await native.locator('summary').click();await native.locator('[data-native-state="loaded"]').waitFor({timeout:90000});metrics.native=nativeManifest.counts;}const target=page.locator('[data-travel-declaration]').first();await target.waitFor();const targetId=await target.getAttribute('data-travel-declaration');await target.click();assert.equal(new URL(page.url()).searchParams.get('declaration'),targetId);await page.locator('#declarationBack').click();assert.equal(new URL(page.url()).searchParams.get('declaration'),edge.from);await page.locator('#clearSelection').click();assert.equal(new URL(page.url()).searchParams.get('declaration'),null);assert.equal(await page.locator('#three').getAttribute('data-declaration-arcs'),'0');await page.locator('#sourceList button').filter({hasText:c.id}).first().click();}else if(companion){assert.equal(companion.status,'unavailable');assert.equal(companion.source.physlibRevision,production.model.source.revision);}
- if(companion?.status==='available')await page.locator('#declarationBrowser > summary').click();
- await page.locator('#declQuery').fill('___no_such_command___');assert((await page.locator('#declCount').innerText()).startsWith('0 recorded'));await page.locator('#declQuery').fill('');
- assert.equal(production.evidence.revision,production.model.source.revision);assert(Object.keys(production.evidence.activity).length>0);
- await page.locator('#evidenceDetails > summary').click();assert((await page.locator('#evidenceDetails').innerText()).includes('Source activity:'));
- if(production.apiMaps?.length){const map=production.apiMaps.find(m=>m.todoCount>0&&m.references.some(r=>Object.entries(production.contributor.modules).some(([id,x])=>x.path===r.path&&visibleIds.has(production.contributor.owner[id]))));assert(map);await page.locator('#apiPlanning > summary').click();await page.locator('#apiQuery').fill(map.title);await page.locator('#apiMapList button').filter({hasText:map.title+' ·'}).first().click();assert.equal(await page.locator('[data-active-api-map]').getAttribute('data-active-api-map'),map.path);assert.equal(new URL(page.url()).searchParams.get('apiMap'),map.path);assert(Number(await page.locator('#three').getAttribute('data-api-map-markers'))>0);await page.locator('#plan').click();assert(await page.locator('#map [data-api-complex]').first().isVisible());await page.locator('#clearApiMap').click();assert.equal(await page.locator('#map [data-api-complex]').count(),0);assert.equal(new URL(page.url()).searchParams.get('apiMap'),null);await page.locator('#oblique').click();metrics.apiMaps=production.apiMaps.length;}
- await page.locator('#evidenceMode').selectOption('freshness');assert(Number(await page.locator('#three').getAttribute('data-evidence-markers'))>0);
- await page.locator('#plan').click();assert(await page.locator('#map [data-evidence]').first().isVisible());
- await page.locator('#evidenceMode').selectOption('review');assert((await page.locator('#evidenceLegend').innerText()).includes('No mapped marks'));
- await page.locator('#evidenceMode').selectOption('off');assert(!(await page.locator('#map [data-evidence]').first().isVisible()));await page.locator('#oblique').click();
- await page.locator('#channels').selectOption('off');assert.equal(await page.locator('#three').getAttribute('data-module-pipes'),'0');assert.equal(await page.locator('#map [data-pipe-channel]').count(),0);assert.equal(await page.locator('#map [data-network-channel]').count(),0);await page.locator('#channels').selectOption('both');
- const pose=()=>page.locator('#three').getAttribute('data-camera-pose').then(JSON.parse);await page.locator('#three canvas').focus();const p0=await pose();await nextFrame(()=>page.keyboard.press('ArrowRight'));assert.notEqual((await pose()).yaw,p0.yaw);const p1=await pose();await nextFrame(()=>page.keyboard.press('w'));const p2=await pose();assert(Math.hypot(p2.focusX-p1.focusX,p2.focusZ-p1.focusZ)>0);const p3=await pose();await nextFrame(()=>page.keyboard.press('ArrowUp'));assert((await pose()).zoom>p3.zoom);const heldStart=await pose();await page.keyboard.down('a');await page.waitForTimeout(300);await page.keyboard.up('a');await page.waitForFunction(p=>{const v=JSON.parse(document.querySelector('#three').dataset.cameraPose);return Math.hypot(v.focusX-p.focusX,v.focusZ-p.focusZ)>0;},heldStart);await page.locator('#three canvas').focus();
- const samples=[];for(let i=0;i<6;i++){const t=Date.now();const s=await nextFrame(()=>page.keyboard.press(i%2?'ArrowLeft':'ArrowRight'));samples.push({wallMs:Date.now()-t,cpuRenderMs:s.cpuRenderMs,triangles:s.triangles,drawCalls:s.drawCalls});}metrics.navigationSamples=samples;
- await page.locator('#closeSidebar').click();await page.locator('#plan').click();assert(await page.locator('#map svg').isVisible());assert(await page.locator('#oblique').isVisible());await page.locator('#resetView').click();const mapBefore=await page.locator('#map svg').getAttribute('viewBox');await page.locator('#map svg').evaluate(e=>e.setAttribute('tabindex','0'));await page.locator('#map svg').focus();await page.keyboard.press('ArrowRight');assert.notEqual(await page.locator('#map svg').getAttribute('viewBox'),mapBefore);const dragStart=await page.locator('#map svg text').evaluateAll(rows=>{const map=document.querySelector('#map');for(const el of rows){const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;if(r.width>3&&r.height>3&&x>70&&x<innerWidth-80&&y>140&&y<innerHeight-140&&map.contains(document.elementFromPoint(x,y)))return {x,y};}return null;});assert(dragStart,'Visible map text available for drag');assert(await page.locator('#map svg text').evaluateAll(rows=>rows.every(el=>getComputedStyle(el).userSelect==='none')));assert.notEqual(await page.locator('#sourceDetails').evaluate(el=>getComputedStyle(el).userSelect),'none');await page.evaluate(()=>window.getSelection()?.removeAllRanges());const dragBefore=await page.locator('#map svg').getAttribute('viewBox');await page.mouse.move(dragStart.x,dragStart.y);await page.mouse.down();await page.mouse.move(dragStart.x+65,dragStart.y+30,{steps:5});await page.mouse.up();assert.notEqual(await page.locator('#map svg').getAttribute('viewBox'),dragBefore);assert.equal(await page.evaluate(()=>window.getSelection()?.toString()||''),'');assert(await page.locator('#mapCameraMarker').isVisible());assert(await page.locator('#mapDistrictKey > summary').isVisible());await page.locator('#mapDistrictKey > summary').click();assert.equal(await page.locator('#mapDistrictLegend [data-district]').count(),metrics.districts.subjects);await page.locator('#mapDistrictKey > summary').click();assert(await page.locator('#map [data-pipe-channel]').count()>0);assert(await page.locator('#map [data-role-marker]').count()>0);// Actual map capture; screenshot remains optional under software Chromium.
- await page.locator('#resetView').click();await page.locator('#map svg').screenshot({path:path.join(out,'03-topdown-boroughs.png'),timeout:15000}).catch(e=>console.warn('Optional borough map screenshot unavailable:',e.message));phase('geometry-derived borough map and matching legend');
- await page.locator('#map [data-map-building]').filter({has:page.locator('title')}).first().dispatchEvent('click');assert(await page.locator('#three canvas').isVisible());assert.equal(await page.locator('#map').isVisible(),false);
- phase('full-detail rendering, mathematical graph traversal, API overlays, evidence and camera navigation');
- // Isolate cold-start redirect verification from the previous long-lived software GPU and graph heap.
- await freshBrowser();
- await page.goto(url+'city-v2.html?complex='+encodeURIComponent(c.id)+'&building='+encodeURIComponent(b.id),{waitUntil:'commit'});await page.waitForURL(u=>u.pathname.endsWith('/index.html'),{waitUntil:'domcontentloaded'});await waitForCity();assert.equal(new URL(page.url()).searchParams.get('complex'),c.id);assert.equal(new URL(page.url()).searchParams.get('building'),b.id);await page.locator('#toggleSidebar').click();await page.locator('#sourceDetails h3').waitFor();assert.equal(await page.locator('#sourceDetails h3').innerText(),c.id);
- await page.locator('#researchTools > summary').click();await page.locator('#researchQuery').fill(record.module);await page.locator('#locateResearchModule').click();assert((await page.locator('#researchStatus').innerText()).includes('Exact current module ID'));
- await page.locator('#plan').click();const vb=await page.locator('#map svg').getAttribute('viewBox');await page.locator('#zoomIn').click();assert.notEqual(await page.locator('#map svg').getAttribute('viewBox'),vb);await page.locator('#clearSelection').click();assert.equal(await page.locator('#map [data-selection]').getAttribute('visibility'),'hidden');assert(await page.locator('#citySidebar').isVisible(),'Global controls remain clickable with sidebar open');
- phase('legacy redirect, exact deep link, research and clear selection');
- await page.locator('#closeSidebar').click();await page.setViewportSize({width:390,height:844});await page.locator('#plan').click();assert(await page.locator('#map svg').isVisible());assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Mobile page overflows horizontally');assert(await page.locator('#quickSearch').isVisible());const mobileBounds=await page.evaluate(()=>{const r=document.querySelector('#map svg').getBoundingClientRect();return {coverage:r.width*r.height/(innerWidth*innerHeight),controls:[...document.querySelectorAll('.controls button:not([hidden])')].every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight;})};});assert(mobileBounds.coverage>.94&&mobileBounds.controls);metrics.workspace.mobile=mobileBounds;await page.screenshot({path:path.join(out,'04-mobile.png'),fullPage:true,timeout:15000}).catch(e=>console.warn('Optional mobile screenshot unavailable:',e.message));
- phase('mobile navigation');
- // Separate fresh motion-enabled context avoids changing CDP media settings
- // mid-flight on a saturated software-WebGL browser. Exercise real controls.
- await freshBrowser('no-preference');await page.goto(url,{waitUntil:'domcontentloaded'});await waitForCity();
- await page.waitForFunction(()=>document.querySelector('#three').dataset.beamAnimated==='true'&&Number(document.querySelector('#three').dataset.beamFrames)>1);
- const cityFrame=Number(await page.locator('#three').getAttribute('data-rendered-frames')),beamFrame=Number(await page.locator('#three').getAttribute('data-beam-frames')),beamTime=Number(await page.locator('#three').getAttribute('data-beam-time'));
- await page.waitForFunction(({frame,time})=>Number(document.querySelector('#three').dataset.beamFrames)>frame&&Number(document.querySelector('#three').dataset.beamTime)>time,{frame:beamFrame,time:beamTime});
- // City launch growth may still be finishing; wait for its idle baseline.
- await page.waitForTimeout(1500);const staticCity=Number(await page.locator('#three').getAttribute('data-rendered-frames')),movingOverlay=Number(await page.locator('#three').getAttribute('data-beam-frames'));
- await page.waitForFunction(n=>Number(document.querySelector('#three').dataset.beamFrames)>n,movingOverlay);
- assert(Number(await page.locator('#three').getAttribute('data-rendered-frames'))-staticCity<=2,'Beam animation must not redraw city');
- await page.locator('#pauseBeams').click();await page.waitForFunction(()=>document.querySelector('#three').dataset.beamAnimated==='false'&&document.querySelector('#three').dataset.beamTime==='0');
- const paused=Number(await page.locator('#three').getAttribute('data-beam-frames'));await page.waitForTimeout(1500);assert(Number(await page.locator('#three').getAttribute('data-beam-frames'))-paused<=2,'Paused beam overlay must become idle');
- await page.locator('#pauseBeams').click();await page.waitForFunction(n=>document.querySelector('#three').dataset.beamAnimated==='true'&&Number(document.querySelector('#three').dataset.beamFrames)>n,paused);
- await page.locator('#togglePipes').click();assert(await page.locator('#beamOverlay').isVisible(),'District lighting remains independent of pipes');assert.equal(await page.locator('#three').getAttribute('data-network-module-pipes'),'0');await page.waitForFunction(()=>document.querySelector('#three').dataset.districtAnimated==='true'&&Number(document.querySelector('#three').dataset.districtTime)>0&&document.querySelector('#three').dataset.beamAnimated==='false');assert.equal(await page.locator('#three').getAttribute('data-river-animated'),'true');const riverTime=Number(await page.locator('#three').getAttribute('data-river-time'));await page.waitForFunction(t=>Number(document.querySelector('#three').dataset.riverTime)>t,riverTime);const districtTime=Number(await page.locator('#three').getAttribute('data-district-time'));await page.waitForFunction(t=>Number(document.querySelector('#three').dataset.districtTime)>t,districtTime);await page.locator('#pauseBeams').click();await page.waitForFunction(()=>document.querySelector('#three').dataset.districtAnimated==='false'&&document.querySelector('#three').dataset.districtTime==='0');await page.waitForFunction(()=>document.querySelector('#three').dataset.riverAnimated==='false'&&document.querySelector('#three').dataset.riverTime==='0');metrics.river='directional ripple overlay; static when paused or reduced';metrics.districts.animation='unified complex blanket, independent of pipes, static when paused';
- metrics.beamAnimation={initialCityFrame:cityFrame,initialBeamFrame:beamFrame,staticCityFrame:staticCity,movingOverlayFrame:movingOverlay,verified:'separate live overlay, pause/resume, toggle, static reduced-motion launch'};phase('isolated animated beam renderer and motion controls');
- assert.deepEqual(errors,[]);console.log('Browser regression passed',JSON.stringify(metrics));
-}catch(e){if(page)await page.screenshot({path:path.join(out,'failure.png'),fullPage:true,timeout:10000}).catch(()=>{});throw e;}
-finally{await writeFile(path.join(out,'metrics.json'),JSON.stringify({...metrics,pageErrors:errors},null,2));if(browser)await browser.close();await new Promise(r=>server.close(r));}
+let companion = null;
+try {
+  companion = JSON.parse(await readFile(path.join(root, 'data/geneva-elaborated-manifest.json'), 'utf8'));
+} catch (e) {
+  if (e.code !== 'ENOENT') throw e;
+}
+const visibleLayout = breathingCity(visibleCity(production.layout), production.model),
+  visibleIds = new Set(visibleLayout.sites.map((t) => t.id)),
+  visibleEdges = production.model.edges.filter((e) => visibleIds.has(e.from) && visibleIds.has(e.to));
+const c =
+  production.model.complexes
+    .filter(visibleComplex)
+    .find((c) => c.id.includes('HamiltonianMechanics') && c.buildings.some((b) => b.declarationIds.length)) ||
+  production.model.complexes
+    .filter(visibleComplex)
+    .find((c) => c.buildings.some((b) => b.declarationIds.length));
+assert(c, 'Need a complex with recorded commands');
+const expectedUtility = stationRoleLinks(c, production.layout.buildings).length;
+const utilityFixture = production.model.complexes
+  .filter(visibleComplex)
+  .find((x) => x.mathlib.length > 0 && stationRoleLinks(x, production.layout.buildings).length > 0);
+assert(utilityFixture, 'Need a genuine Mathlib import-bearing complex');
+const expectedFixtureUtility = stationRoleLinks(utilityFixture, production.layout.buildings).length;
+const b = c.buildings.find((b) => b.declarationIds.length),
+  record = production.declarationRecords.find((r) => b.declarationIds.includes(r.id));
+assert(record);
+const server = createServer(async (req, res) => {
+  try {
+    const u = new URL(req.url, 'http://localhost'),
+      p = path.resolve(root, '.' + (u.pathname === '/' ? '/index.html' : decodeURIComponent(u.pathname)));
+    if (!p.startsWith(root + path.sep)) return res.writeHead(403).end();
+    const body = await readFile(p);
+    res
+      .writeHead(200, {
+        'Content-Type':
+          {
+            '.html': 'text/html',
+            '.js': 'text/javascript',
+            '.json': 'application/json',
+            '.css': 'text/css',
+            '.woff2': 'font/woff2',
+            '.svg': 'image/svg+xml',
+          }[path.extname(p)] || 'application/octet-stream',
+      })
+      .end(body);
+  } catch {
+    res.writeHead(404).end();
+  }
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const url = 'http://127.0.0.1:' + server.address().port + '/';
+let browser, page;
+const errors = [],
+  metrics = {
+    revision: production.model.source.revision,
+    complexes: production.layout.sites.length,
+    phases: [],
+  };
+async function freshBrowser(reducedMotion = 'reduce') {
+  if (browser) {
+    await browser.close();
+    browser = null;
+    page = null;
+  }
+  browser = await chromium.launch({
+    headless: true,
+    executablePath: process.env.CHROMIUM_PATH,
+    args: [
+      '--use-gl=angle',
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
+      '--disable-dev-shm-usage',
+    ],
+  });
+  page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion });
+  page.setDefaultTimeout(90000);
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error' && /shader error|VALIDATE_STATUS|WebGLProgram|GL_INVALID/i.test(msg.text()))
+      errors.push(msg.text());
+  });
+}
+const phase = (name) => {
+  metrics.phases.push(name);
+  console.log('Browser phase passed: ' + name);
+};
+async function screenshot(name) {
+  try {
+    await page.screenshot({ path: path.join(out, name), timeout: 20000 });
+  } catch (e) {
+    console.warn('Optional screenshot unavailable: ' + name + ' ' + e.message);
+  }
+}
+async function waitForCity() {
+  await page.waitForFunction(
+    () =>
+      document.querySelector('#status')?.textContent.includes('source complexes') &&
+      (Number(document.querySelector('#three')?.dataset.renderedFrames) > 0 ||
+        document.querySelector('#three')?.dataset.error),
+    {},
+    { timeout: 90000 },
+  );
+  assert.equal(
+    await page.locator('#three').getAttribute('data-error'),
+    null,
+    '3D fallback not acceptable in smoke',
+  );
+  assert(await page.locator('#three canvas').isVisible());
+}
+try {
+  await freshBrowser();
+  let graphRequests = 0;
+  page.on('request', (req) => {
+    if (new URL(req.url()).pathname.endsWith('/geneva-elaborated.json')) graphRequests++;
+  });
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await waitForCity();
+  assert.equal(
+    await page.locator('#three').getAttribute('data-error'),
+    null,
+    '3D fallback not acceptable in smoke',
+  );
+  assert(await page.locator('#three canvas').isVisible());
+  assert((await page.locator('#status').textContent()).includes('source complexes'));
+  const frame = () => page.locator('#three').getAttribute('data-rendered-frames').then(Number);
+  const renderStats = () => page.locator('#three').getAttribute('data-render-metrics').then(JSON.parse);
+  const pose = () => page.locator('#three').getAttribute('data-camera-pose').then(JSON.parse);
+  // A pending render may advance the counter without applying keyboard input.
+  async function navigateAndWait(key) {
+    const before = await pose();
+    console.log('Checking camera input', key, before);
+    await page.keyboard.press(key);
+    await page.waitForFunction(
+      ({ key, before }) => {
+        const after = JSON.parse(document.querySelector('#three').dataset.cameraPose);
+        if (key === 'w') return Math.hypot(after.focusX - before.focusX, after.focusZ - before.focusZ) > 0;
+        if (key === 'ArrowUp') return after.zoom > before.zoom;
+        const angle = after.yaw - before.yaw;
+        return Math.sin(angle) * (key === 'ArrowRight' ? 1 : -1) > 1e-6;
+      },
+      { key, before },
+      { timeout: 90000 },
+    );
+    return renderStats();
+  }
+  const initialFull = await renderStats();
+  assert.equal(initialFull.mode, 'full');
+  assert.equal(initialFull.coarseInstances, 0);
+  assert(initialFull.detailedInstances > 0);
+  assert(initialFull.pixelRatio >= 2.8);
+  assert.equal(initialFull.lighting, 'dusk');
+  assert.equal(initialFull.quality, 'high');
+  assert.equal(JSON.parse(await page.locator('#three').getAttribute('data-camera-pose')).viewMode, 'oblique');
+  assert(!(await page.locator('#citySidebar').isVisible()));
+  for (const id of ['north', 'quality', 'geometryMode', 'dusk', 'rotate'])
+    assert.equal(await page.locator('#' + id).count(), 0);
+  metrics.initial = initialFull;
+  assert(
+    Number(await page.locator('#three').getAttribute('data-network-module-pipes')) > 0,
+    'Network visible before selection',
+  );
+  assert(Number(await page.locator('#three').getAttribute('data-network-mathlib-pipes')) > 0);
+  assert.equal(await page.locator('#togglePipes').getAttribute('aria-pressed'), 'true');
+  const fit = JSON.parse(await page.locator('#three').getAttribute('data-skyline-fit'));
+  assert(fit.half < 520, 'Landing frame should fill more of the city viewport');
+  metrics.skylineFit = fit;
+  metrics.network = {
+    module: Number(await page.locator('#three').getAttribute('data-network-module-pipes')),
+    utility: Number(await page.locator('#three').getAttribute('data-network-mathlib-pipes')),
+  };
+  const hierarchy = JSON.parse(await page.locator('#three').getAttribute('data-network-hierarchy'));
+  assert.equal(hierarchy.level, 'macro');
+  assert.equal(hierarchy.skyTotal, visibleEdges.length);
+  assert.equal(hierarchy.skyRepresented + hierarchy.skyHidden, visibleEdges.length);
+  assert.equal(metrics.network.module, hierarchy.skyRoutes);
+  assert(hierarchy.skyRoutes <= 20 && hierarchy.skyRoutes < visibleEdges.length);
+  assert(hierarchy.utilityShown <= 24);
+  const channelCounts = JSON.parse(await page.locator('#three').getAttribute('data-network-channels'));
+  assert.equal(channelCounts.aggregate, hierarchy.skyRoutes);
+  const bundleCounts = await page
+    .locator('#map [data-aggregate-count]')
+    .evaluateAll((rows) => rows.map((x) => Number(x.dataset.aggregateCount)));
+  assert.equal(
+    bundleCounts.reduce((a, b) => a + b, 0),
+    hierarchy.skyRepresented,
+  );
+  metrics.network.hierarchy = hierarchy;
+  assert.equal(channelCounts.mathlib, metrics.network.utility);
+  metrics.network.channels = channelCounts;
+  assert.equal(await page.locator('#subject option[value="SharedFoundations"]').count(), 0);
+  assert.equal(
+    await page.locator('#map [data-map-building]').count(),
+    visibleLayout.buildings.length + visibleLayout.stations.length,
+  );
+  metrics.excludedComplexes = production.layout.sites.length - visibleLayout.sites.length;
+  const regions = boroughEnvelopes(visibleLayout.sites, masterplan().frame, { buffer: 10 });
+  assert.equal(await page.locator('#map [data-borough-area]').count(), regions.length);
+  assert.equal(await page.locator('#map [data-borough-fill]').count(), regions.length);
+  assert.equal(await page.locator('#map [data-borough-boundary]').count(), regions.length);
+  assert.equal(await page.locator('#map [data-borough-area="SharedFoundations"]').count(), 0);
+  assert.equal(
+    Number(await page.locator('#map [data-plan-roads]').getAttribute('data-plan-roads')),
+    visibleLayout.civic.roads.length,
+  );
+  assert.equal(
+    await page.locator('#map [data-map-building] [data-roof-outline]').count(),
+    visibleLayout.buildings.length,
+  );
+  metrics.boroughPlan = {
+    regions: regions.length,
+    cells: regions.reduce((n, r) => n + r.cells, 0),
+    roads: visibleLayout.civic.roads.length,
+  };
+  assert.equal(
+    Number(await page.locator('#three').getAttribute('data-district-lights')),
+    visibleLayout.buildings.length,
+  );
+  assert.equal(await page.locator('#map [data-district-color]').count(), visibleLayout.buildings.length);
+  const roofColors = await page
+    .locator('#map [data-district-color]')
+    .evaluateAll((rows) =>
+      Object.fromEntries(rows.map((r) => [r.dataset.mapBuilding, r.dataset.districtColor])),
+    );
+  for (const t of visibleLayout.buildings) assert.equal(roofColors[t.id], districtColor(t.area));
+  metrics.districts = {
+    buildings: visibleLayout.buildings.length,
+    subjects: new Set(visibleLayout.buildings.map((t) => t.area)).size,
+  };
+  assert.equal(
+    Number(await page.locator('#three').getAttribute('data-mathlib-stations')),
+    visibleLayout.stations.length,
+  );
+  assert.equal(
+    Number(await page.locator('#three').getAttribute('data-active-mathlib-stations')),
+    production.model.complexes.filter(visibleComplex).filter((x) => x.mathlib.length).length,
+  );
+  assert(await page.locator('#semanticKey > summary').isVisible());
+  // Nested details now have their own summary. Verify both controls independently.
+  await page.locator('#semanticKey > summary').click();
+  assert(await page.locator('#districtLegend > summary').isVisible());
+  await page.locator('#districtLegend > summary').click();
+  assert(await page.locator('#districtKey').isVisible());
+  assert.equal(await page.locator('#districtKey [data-district]').count(), metrics.districts.subjects);
+  await page.locator('#districtLegend > summary').click();
+  await page.locator('#semanticKey > summary').click();
+  assert(!(await page.locator('#districtKey').isVisible()));
+  phase('district palette, roof identities and nested legend controls');
+  assert.equal(await page.locator('header a[href="city-v2.html"]').count(), 0);
+  assert.equal(await page.locator('header a[href="city-c4.html"]').count(), 0);
+  assert(
+    !/Lac Léman|RHÔNE|ARVE|La Jonction|Rive Droite|Rive Gauche|Outre-Arve/i.test(
+      await page.locator('#map svg').textContent(),
+    ),
+  );
+  const canvasCoverage = await page.evaluate(() => {
+    const r = document.querySelector('#three canvas').getBoundingClientRect(),
+      m = document.querySelector('main').getBoundingClientRect();
+    return {
+      width: r.width,
+      height: r.height,
+      viewportArea: (r.width * r.height) / (innerWidth * innerHeight),
+      mainArea: (r.width * r.height) / (m.width * m.height),
+      header: document.querySelector('header').getBoundingClientRect().height,
+    };
+  });
+  assert(canvasCoverage.mainArea > 0.99);
+  assert(canvasCoverage.viewportArea > 0.94);
+  assert(canvasCoverage.header <= 40);
+  metrics.workspace = canvasCoverage;
+  assert.equal(await page.locator('#three').getAttribute('data-terrain-style'), 'night-paving-flow');
+  assert.equal(await page.locator('#three').getAttribute('data-river-animated'), 'false');
+  assert.equal(await page.locator('#three').getAttribute('data-river-time'), '0');
+  const landingPose = JSON.parse(await page.locator('#three').getAttribute('data-camera-pose'));
+  assert(landingPose.zoom > 1);
+  assert.equal(
+    await page.locator('#three').getAttribute('data-city-label-style'),
+    'screen-scaled-high-contrast',
+  );
+  assert.equal(await page.locator('#three').getAttribute('data-city-label-font'), '14');
+  assert(await page.locator('#quickSearch').isVisible());
+  await screenshot('01-dusk-overview.png');
+  // Frame count alone can advance for a previously queued redraw while the
+  // reset click is being delivered. Await the rendered target pose instead.
+  async function resetAndWait() {
+    await page.locator('#resetView').click();
+    await page.waitForFunction(
+      () => {
+        const el = document.querySelector('#three'),
+          pose = JSON.parse(el.dataset.cameraPose || '{}'),
+          fit = JSON.parse(el.dataset.skylineFit || '{}');
+        return (
+          pose.viewMode === 'oblique' &&
+          pose.zoom === 1 &&
+          Math.abs(pose.yaw - 0.65) < 1e-9 &&
+          Math.abs(pose.focusX - fit.x) < 1e-6 &&
+          Math.abs(pose.focusZ - fit.z) < 1e-6
+        );
+      },
+      {},
+      { timeout: 90000 },
+    );
+  }
+  await resetAndWait();
+  assert.equal(JSON.parse(await page.locator('#three').getAttribute('data-camera-pose')).zoom, 1);
+  await page.locator('#focusSelection').click();
+  await page.waitForFunction(
+    () => JSON.parse(document.querySelector('#three').dataset.networkHierarchy).level === 'meso',
+  );
+  const meso = JSON.parse(await page.locator('#three').getAttribute('data-network-hierarchy'));
+  assert(meso.skyRoutes <= 40 && meso.utilityShown <= 80);
+  metrics.network.meso = meso;
+  await page.locator('#resetView').click();
+  await page.waitForFunction(
+    () => JSON.parse(document.querySelector('#three').dataset.networkHierarchy).level === 'macro',
+  );
+  await page.locator('#quickSearch').fill(c.id);
+  assert(await page.locator('#citySidebar').isVisible());
+  assert.equal(await page.locator('#searchSource').inputValue(), c.id);
+  assert((await page.locator('#sourceList button').filter({ hasText: c.id }).count()) > 0);
+  await page.locator('#quickSearch').fill('');
+  await page.locator('#closeSidebar').click();
+  phase('full-bleed immersive workspace, full-fit overview and persistent search');
+  const before = await frame();
+  await page.waitForTimeout(1200);
+  const after = await frame();
+  metrics.idleFrames = after - before;
+  metrics.drawCalls = Number(await page.locator('#three').getAttribute('data-draw-calls'));
+  metrics.triangles = Number(await page.locator('#three').getAttribute('data-triangles'));
+  assert(metrics.drawCalls > 0 && metrics.triangles > 0);
+  assert(metrics.idleFrames <= 2, 'Reduced-motion renderer is continually redrawing');
+  await page.locator('#togglePipes').click();
+  assert.equal(await page.locator('#three').getAttribute('data-network-module-pipes'), '0');
+  assert.equal(await page.locator('#map [data-network-channel]').count(), 0);
+  await page.locator('#togglePipes').click();
+  assert(Number(await page.locator('#three').getAttribute('data-network-module-pipes')) > 0);
+  // Static OS-reduced session verifies default network and zero animation.
+  assert.equal(await page.locator('#three').getAttribute('data-beam-renderer'), 'overlay');
+  assert(await page.locator('#beamOverlay canvas').isVisible());
+  assert.equal(await page.locator('#three').getAttribute('data-beam-animated'), 'false');
+  assert.equal(await page.locator('#three').getAttribute('data-district-animated'), 'false');
+  assert.equal(await page.locator('#three').getAttribute('data-district-lighting-mode'), 'complex-blanket');
+  assert.equal(
+    Number(await page.locator('#three').getAttribute('data-district-complexes')),
+    new Set(visibleLayout.buildings.map((t) => t.complexId)).size,
+  );
+  metrics.districts.lighting = 'complex-blanket';
+  assert.equal(
+    await page.locator('#three').getAttribute('data-role-lighting'),
+    'depth-tested-emissive-signatures',
+  );
+  assert.equal(await page.locator('#three').getAttribute('data-network-geometry'), 'architectural-skywalk');
+  const basic = visibleLayout.buildings.filter((t) => t.basicBearing).length;
+  assert.equal(Number(await page.locator('#three').getAttribute('data-basic-buildings')), basic);
+  assert.equal(await page.locator('#map [data-basic-marker]').count(), basic);
+  assert.equal(await page.locator('#map [data-role-pattern]').count(), visibleLayout.buildings.length);
+  assert(Number(await page.locator('#three').getAttribute('data-role-material-count')) > 0);
+  const signatureCounts = await page
+    .locator('#map [data-role-pattern]')
+    .evaluateAll((rows) =>
+      rows.map((r) => [Number(r.dataset.rolePattern), r.querySelectorAll('[data-role-signature]').length]),
+    );
+  for (const [role, count] of signatureCounts) assert.equal(count, [0, 3, 6, 3, 4][role]);
+  metrics.districts.roleLighting = 'depth-tested-emissive-signatures';
+  metrics.breathing = JSON.parse(await page.locator('#three').getAttribute('data-breathing'));
+  assert.deepEqual(metrics.breathing, visibleLayout.breathing);
+  await page.waitForFunction(() => Number(document.querySelector('#three').dataset.beamFrames) > 0);
+  phase('default-on network with reduced motion');
+  await page.locator('#toggleSidebar').click();
+  assert(await page.locator('#citySidebar').isVisible());
+  const originalWidth = (await page.locator('#citySidebar').boundingBox()).width,
+    canvasWidth = (await page.locator('#three canvas').boundingBox()).width;
+  await page.locator('#expandSidebar').click();
+  assert((await page.locator('#citySidebar').boundingBox()).width > originalWidth);
+  assert.equal((await page.locator('#three canvas').boundingBox()).width, canvasWidth);
+  await page.locator('#expandSidebar').click();
+  await page.locator('#sidebarGrip').focus();
+  await page.keyboard.press('ArrowLeft');
+  assert((await page.locator('#citySidebar').boundingBox()).width > originalWidth);
+  await page.locator('#searchSource').fill(c.id);
+  await page.locator('#sourceList button').filter({ hasText: c.id }).first().click();
+  await page.locator('#sourceDetails h3').waitFor();
+  assert.equal(await page.locator('#sourceDetails h3').innerText(), c.id);
+  await page.waitForFunction(
+    () => JSON.parse(document.querySelector('#three').dataset.renderMetrics).detailedDistricts > 0,
+  );
+  assert.equal(Number(await page.locator('#three').getAttribute('data-role-markers')), c.buildings.length);
+  assert.equal(await page.locator('#complexKey [data-role-target]').count(), c.buildings.length + 1);
+  assert(Number(await page.locator('#three').getAttribute('data-module-pipes')) > 0);
+  const micro = JSON.parse(await page.locator('#three').getAttribute('data-network-hierarchy'));
+  assert.equal(micro.level, 'micro');
+  assert(micro.skyRoutes <= 28);
+  assert.equal(micro.skyRoutes, Number(await page.locator('#three').getAttribute('data-module-pipes')));
+  assert.equal(await page.locator('#map [data-aggregate-count]').count(), 0);
+  metrics.network.micro = micro;
+  assert.equal(
+    Number(await page.locator('#three').getAttribute('data-mathlib-pipes')),
+    expectedUtility,
+    'Selected complex utility links must match recorded direct imports, including zero',
+  );
+  assert((await page.locator('#map [data-mathlib-station="active"]').count()) > 0);
+  metrics.focus = await renderStats();
+  assert.equal(metrics.focus.mode, 'full');
+  assert.equal(metrics.focus.coarseInstances, 0);
+  assert.equal(metrics.focus.lighting, 'dusk');
+  await screenshot('02-dusk-focus.png');
+  // Exercise positive and empty Mathlib cases using exact production source evidence.
+  await page.locator('#searchSource').fill(utilityFixture.id);
+  await page.locator('#sourceList button').filter({ hasText: utilityFixture.id }).first().click();
+  assert.equal(await page.locator('#sourceDetails h3').innerText(), utilityFixture.id);
+  assert.equal(
+    Number(await page.locator('#three').getAttribute('data-mathlib-pipes')),
+    expectedFixtureUtility,
+  );
+  assert.equal(await page.locator('#map [data-pipe-channel="mathlib"]').count(), expectedFixtureUtility);
+  assert.equal(
+    await page
+      .locator('#map [data-map-building=' + JSON.stringify(utilityFixture.id + '::mathlib-station') + ']')
+      .getAttribute('data-mathlib-station'),
+    'active',
+  );
+  metrics.utilityFixture = {
+    id: utilityFixture.id,
+    expectedLinks: expectedFixtureUtility,
+    original: c.id,
+    originalLinks: expectedUtility,
+  };
+  await page.locator('#searchSource').fill(c.id);
+  await page.locator('#sourceList button').filter({ hasText: c.id }).first().click();
+  assert.equal(await page.locator('#sourceDetails h3').innerText(), c.id);
+  assert.equal(Number(await page.locator('#three').getAttribute('data-mathlib-pipes')), expectedUtility);
+  assert.equal(await page.locator('#map [data-selection]').getAttribute('visibility'), 'visible');
+  await page.locator('#closeSidebar').click();
+  assert(!(await page.locator('#citySidebar').isVisible()));
+  await page.locator('#toggleSidebar').click();
+  assert(await page.locator('#citySidebar').isVisible());
+  await page.locator('#declarationBrowser > summary').click();
+  await page.locator('#declModule').selectOption(record.module);
+  await page.locator('#declKind').selectOption(record.kind);
+  await page.locator('#declQuery').fill(record.name);
+  assert((await page.locator('#declResults a').filter({ hasText: record.name }).count()) > 0);
+  assert.equal(graphRequests, 0, 'Full extraction must not load before mathematical exploration');
+  if (companion?.status === 'available') {
+    await page.locator('#elaboratedBrowser > summary').click();
+    await page.waitForFunction(
+      () => document.querySelector('#elaboratedStatus')?.textContent.startsWith('Published companion'),
+      {},
+      { timeout: 90000 },
+    );
+    assert(graphRequests > 0);
+    await page.locator('#elaboratedBrowser select').waitFor();
+    assert((await page.locator('#elaboratedBrowser').textContent()).includes('recorded declarations'));
+    metrics.elaborated = companion.counts;
+    const snap = JSON.parse(await readFile(path.join(root, 'data/geneva-elaborated.json'), 'utf8'));
+    const owner = production.contributor.owner;
+    const ids = new Map(snap.declarations.map((d) => [d.id, d]));
+    const edge = snap.dependencies.find(
+      (e) =>
+        ids.has(e.to) &&
+        visibleIds.has(owner[ids.get(e.from).module]) &&
+        visibleIds.has(owner[ids.get(e.to).module]) &&
+        owner[ids.get(e.from).module] !== owner[ids.get(e.to).module],
+    );
+    assert(edge, 'Need a cross-complex declaration edge');
+    await page.locator('#declarationTravel > summary').click();
+    await page.locator('#qualifiedQuery').fill(edge.from);
+    await page
+      .locator('#qualifiedResults button')
+      .filter({ hasText: edge.from + ' ·' })
+      .first()
+      .click();
+    assert.equal(
+      await page.locator('[data-active-declaration]').getAttribute('data-active-declaration'),
+      edge.from,
+    );
+    assert.equal(new URL(page.url()).searchParams.get('declaration'), edge.from);
+    assert(Number(await page.locator('#three').getAttribute('data-declaration-arcs')) > 0);
+    if (nativeManifest) {
+      assert.equal(nativeManifest.counts.matched, snap.declarations.length);
+      const native = page.locator('#qualifiedDetail [data-native-metadata]');
+      await native.locator('summary').click();
+      await native.locator('[data-native-state="loaded"]').waitFor({ timeout: 90000 });
+      metrics.native = nativeManifest.counts;
+    }
+    const target = page.locator('[data-travel-declaration]').first();
+    await target.waitFor();
+    const targetId = await target.getAttribute('data-travel-declaration');
+    await target.click();
+    assert.equal(new URL(page.url()).searchParams.get('declaration'), targetId);
+    await page.locator('#declarationBack').click();
+    assert.equal(new URL(page.url()).searchParams.get('declaration'), edge.from);
+    await page.locator('#clearSelection').click();
+    assert.equal(new URL(page.url()).searchParams.get('declaration'), null);
+    assert.equal(await page.locator('#three').getAttribute('data-declaration-arcs'), '0');
+    await page.locator('#sourceList button').filter({ hasText: c.id }).first().click();
+  } else if (companion) {
+    assert.equal(companion.status, 'unavailable');
+    assert.equal(companion.source.physlibRevision, production.model.source.revision);
+  }
+  if (companion?.status === 'available') await page.locator('#declarationBrowser > summary').click();
+  await page.locator('#declQuery').fill('___no_such_command___');
+  assert((await page.locator('#declCount').innerText()).startsWith('0 recorded'));
+  await page.locator('#declQuery').fill('');
+  assert.equal(production.evidence.revision, production.model.source.revision);
+  assert(Object.keys(production.evidence.activity).length > 0);
+  await page.locator('#evidenceDetails > summary').click();
+  assert((await page.locator('#evidenceDetails').innerText()).includes('Source activity:'));
+  if (production.apiMaps?.length) {
+    const map = production.apiMaps.find(
+      (m) =>
+        m.todoCount > 0 &&
+        m.references.some((r) =>
+          Object.entries(production.contributor.modules).some(
+            ([id, x]) => x.path === r.path && visibleIds.has(production.contributor.owner[id]),
+          ),
+        ),
+    );
+    assert(map);
+    await page.locator('#apiPlanning > summary').click();
+    await page.locator('#apiQuery').fill(map.title);
+    await page
+      .locator('#apiMapList button')
+      .filter({ hasText: map.title + ' ·' })
+      .first()
+      .click();
+    assert.equal(await page.locator('[data-active-api-map]').getAttribute('data-active-api-map'), map.path);
+    assert.equal(new URL(page.url()).searchParams.get('apiMap'), map.path);
+    assert(Number(await page.locator('#three').getAttribute('data-api-map-markers')) > 0);
+    await page.locator('#plan').click();
+    assert(await page.locator('#map [data-api-complex]').first().isVisible());
+    await page.locator('#clearApiMap').click();
+    assert.equal(await page.locator('#map [data-api-complex]').count(), 0);
+    assert.equal(new URL(page.url()).searchParams.get('apiMap'), null);
+    await page.locator('#oblique').click();
+    metrics.apiMaps = production.apiMaps.length;
+  }
+  await page.locator('#evidenceMode').selectOption('freshness');
+  assert(Number(await page.locator('#three').getAttribute('data-evidence-markers')) > 0);
+  await page.locator('#plan').click();
+  assert(await page.locator('#map [data-evidence]').first().isVisible());
+  await page.locator('#evidenceMode').selectOption('review');
+  assert((await page.locator('#evidenceLegend').innerText()).includes('No mapped marks'));
+  await page.locator('#evidenceMode').selectOption('off');
+  assert(!(await page.locator('#map [data-evidence]').first().isVisible()));
+  await page.locator('#oblique').click();
+  await page.locator('#channels').selectOption('off');
+  assert.equal(await page.locator('#three').getAttribute('data-module-pipes'), '0');
+  assert.equal(await page.locator('#map [data-pipe-channel]').count(), 0);
+  assert.equal(await page.locator('#map [data-network-channel]').count(), 0);
+  await page.locator('#channels').selectOption('both');
+  // Re-establish a known, unclamped pose after switching views and layers.
+  await resetAndWait();
+  await page.locator('#three canvas').focus();
+  assert(await page.locator('#three canvas').evaluate((el) => el === document.activeElement));
+  for (const key of ['ArrowRight', 'w', 'ArrowUp']) await navigateAndWait(key);
+  const heldStart = await pose();
+  await page.keyboard.down('a');
+  await page.waitForTimeout(300);
+  await page.keyboard.up('a');
+  await page.waitForFunction((p) => {
+    const v = JSON.parse(document.querySelector('#three').dataset.cameraPose);
+    return Math.hypot(v.focusX - p.focusX, v.focusZ - p.focusZ) > 0;
+  }, heldStart);
+  await page.locator('#three canvas').focus();
+  const samples = [];
+  for (let i = 0; i < 6; i++) {
+    const t = Date.now();
+    const s = await navigateAndWait(i % 2 ? 'ArrowLeft' : 'ArrowRight');
+    samples.push({
+      wallMs: Date.now() - t,
+      cpuRenderMs: s.cpuRenderMs,
+      triangles: s.triangles,
+      drawCalls: s.drawCalls,
+    });
+  }
+  metrics.navigationSamples = samples;
+  await page.locator('#closeSidebar').click();
+  await page.locator('#plan').click();
+  assert(await page.locator('#map svg').isVisible());
+  assert(await page.locator('#oblique').isVisible());
+  await page.locator('#resetView').click();
+  const mapBefore = await page.locator('#map svg').getAttribute('viewBox');
+  await page.locator('#map svg').evaluate((e) => e.setAttribute('tabindex', '0'));
+  await page.locator('#map svg').focus();
+  await page.keyboard.press('ArrowRight');
+  assert.notEqual(await page.locator('#map svg').getAttribute('viewBox'), mapBefore);
+  const dragStart = await page.locator('#map svg text').evaluateAll((rows) => {
+    const map = document.querySelector('#map');
+    for (const el of rows) {
+      const r = el.getBoundingClientRect(),
+        x = r.x + r.width / 2,
+        y = r.y + r.height / 2;
+      if (
+        r.width > 3 &&
+        r.height > 3 &&
+        x > 70 &&
+        x < innerWidth - 80 &&
+        y > 140 &&
+        y < innerHeight - 140 &&
+        map.contains(document.elementFromPoint(x, y))
+      )
+        return { x, y };
+    }
+    return null;
+  });
+  assert(dragStart, 'Visible map text available for drag');
+  assert(
+    await page
+      .locator('#map svg text')
+      .evaluateAll((rows) => rows.every((el) => getComputedStyle(el).userSelect === 'none')),
+  );
+  assert.notEqual(
+    await page.locator('#sourceDetails').evaluate((el) => getComputedStyle(el).userSelect),
+    'none',
+  );
+  await page.evaluate(() => window.getSelection()?.removeAllRanges());
+  const dragBefore = await page.locator('#map svg').getAttribute('viewBox');
+  await page.mouse.move(dragStart.x, dragStart.y);
+  await page.mouse.down();
+  await page.mouse.move(dragStart.x + 65, dragStart.y + 30, { steps: 5 });
+  await page.mouse.up();
+  assert.notEqual(await page.locator('#map svg').getAttribute('viewBox'), dragBefore);
+  assert.equal(await page.evaluate(() => window.getSelection()?.toString() || ''), '');
+  assert(await page.locator('#mapCameraMarker').isVisible());
+  assert(await page.locator('#mapDistrictKey > summary').isVisible());
+  await page.locator('#mapDistrictKey > summary').click();
+  assert.equal(await page.locator('#mapDistrictLegend [data-district]').count(), metrics.districts.subjects);
+  await page.locator('#mapDistrictKey > summary').click();
+  assert((await page.locator('#map [data-pipe-channel]').count()) > 0);
+  assert((await page.locator('#map [data-role-marker]').count()) > 0); // Actual map capture; screenshot remains optional under software Chromium.
+  await page.locator('#resetView').click();
+  await page
+    .locator('#map svg')
+    .screenshot({ path: path.join(out, '03-topdown-boroughs.png'), timeout: 15000 })
+    .catch((e) => console.warn('Optional borough map screenshot unavailable:', e.message));
+  phase('geometry-derived borough map and matching legend');
+  await page
+    .locator('#map [data-map-building]')
+    .filter({ has: page.locator('title') })
+    .first()
+    .dispatchEvent('click');
+  assert(await page.locator('#three canvas').isVisible());
+  assert.equal(await page.locator('#map').isVisible(), false);
+  phase('full-detail rendering, mathematical graph traversal, API overlays, evidence and camera navigation');
+  // Isolate cold-start redirect verification from the previous long-lived software GPU and graph heap.
+  await freshBrowser();
+  await page.goto(
+    url + 'city-v2.html?complex=' + encodeURIComponent(c.id) + '&building=' + encodeURIComponent(b.id),
+    { waitUntil: 'commit' },
+  );
+  await page.waitForURL((u) => u.pathname.endsWith('/index.html'), { waitUntil: 'domcontentloaded' });
+  await waitForCity();
+  assert.equal(new URL(page.url()).searchParams.get('complex'), c.id);
+  assert.equal(new URL(page.url()).searchParams.get('building'), b.id);
+  await page.locator('#toggleSidebar').click();
+  await page.locator('#sourceDetails h3').waitFor();
+  assert.equal(await page.locator('#sourceDetails h3').innerText(), c.id);
+  await page.locator('#researchTools > summary').click();
+  await page.locator('#researchQuery').fill(record.module);
+  await page.locator('#locateResearchModule').click();
+  assert((await page.locator('#researchStatus').innerText()).includes('Exact current module ID'));
+  await page.locator('#plan').click();
+  const vb = await page.locator('#map svg').getAttribute('viewBox');
+  await page.locator('#zoomIn').click();
+  assert.notEqual(await page.locator('#map svg').getAttribute('viewBox'), vb);
+  await page.locator('#clearSelection').click();
+  assert.equal(await page.locator('#map [data-selection]').getAttribute('visibility'), 'hidden');
+  assert(
+    await page.locator('#citySidebar').isVisible(),
+    'Global controls remain clickable with sidebar open',
+  );
+  phase('legacy redirect, exact deep link, research and clear selection');
+  await page.locator('#closeSidebar').click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('#plan').click();
+  assert(await page.locator('#map svg').isVisible());
+  assert(
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2),
+    'Mobile page overflows horizontally',
+  );
+  assert(await page.locator('#quickSearch').isVisible());
+  const mobileBounds = await page.evaluate(() => {
+    const r = document.querySelector('#map svg').getBoundingClientRect();
+    return {
+      coverage: (r.width * r.height) / (innerWidth * innerHeight),
+      controls: [...document.querySelectorAll('.controls button:not([hidden])')].every((b) => {
+        const r = b.getBoundingClientRect();
+        return r.left >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight;
+      }),
+    };
+  });
+  assert(mobileBounds.coverage > 0.94 && mobileBounds.controls);
+  metrics.workspace.mobile = mobileBounds;
+  await page
+    .screenshot({ path: path.join(out, '04-mobile.png'), fullPage: true, timeout: 15000 })
+    .catch((e) => console.warn('Optional mobile screenshot unavailable:', e.message));
+  phase('mobile navigation');
+  // Separate fresh motion-enabled context avoids changing CDP media settings
+  // mid-flight on a saturated software-WebGL browser. Exercise real controls.
+  await freshBrowser('no-preference');
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await waitForCity();
+  await page.waitForFunction(
+    () =>
+      document.querySelector('#three').dataset.beamAnimated === 'true' &&
+      Number(document.querySelector('#three').dataset.beamFrames) > 1,
+  );
+  const cityFrame = Number(await page.locator('#three').getAttribute('data-rendered-frames')),
+    beamFrame = Number(await page.locator('#three').getAttribute('data-beam-frames')),
+    beamTime = Number(await page.locator('#three').getAttribute('data-beam-time'));
+  await page.waitForFunction(
+    ({ frame, time }) =>
+      Number(document.querySelector('#three').dataset.beamFrames) > frame &&
+      Number(document.querySelector('#three').dataset.beamTime) > time,
+    { frame: beamFrame, time: beamTime },
+  );
+  // City launch growth may still be finishing; wait for its idle baseline.
+  await page.waitForTimeout(1500);
+  const staticCity = Number(await page.locator('#three').getAttribute('data-rendered-frames')),
+    movingOverlay = Number(await page.locator('#three').getAttribute('data-beam-frames'));
+  await page.waitForFunction(
+    (n) => Number(document.querySelector('#three').dataset.beamFrames) > n,
+    movingOverlay,
+  );
+  assert(
+    Number(await page.locator('#three').getAttribute('data-rendered-frames')) - staticCity <= 2,
+    'Beam animation must not redraw city',
+  );
+  await page.locator('#pauseBeams').click();
+  await page.waitForFunction(
+    () =>
+      document.querySelector('#three').dataset.beamAnimated === 'false' &&
+      document.querySelector('#three').dataset.beamTime === '0',
+  );
+  const paused = Number(await page.locator('#three').getAttribute('data-beam-frames'));
+  await page.waitForTimeout(1500);
+  assert(
+    Number(await page.locator('#three').getAttribute('data-beam-frames')) - paused <= 2,
+    'Paused beam overlay must become idle',
+  );
+  await page.locator('#pauseBeams').click();
+  await page.waitForFunction(
+    (n) =>
+      document.querySelector('#three').dataset.beamAnimated === 'true' &&
+      Number(document.querySelector('#three').dataset.beamFrames) > n,
+    paused,
+  );
+  await page.locator('#togglePipes').click();
+  assert(await page.locator('#beamOverlay').isVisible(), 'District lighting remains independent of pipes');
+  assert.equal(await page.locator('#three').getAttribute('data-network-module-pipes'), '0');
+  await page.waitForFunction(
+    () =>
+      document.querySelector('#three').dataset.districtAnimated === 'true' &&
+      Number(document.querySelector('#three').dataset.districtTime) > 0 &&
+      document.querySelector('#three').dataset.beamAnimated === 'false',
+  );
+  assert.equal(await page.locator('#three').getAttribute('data-river-animated'), 'true');
+  const riverTime = Number(await page.locator('#three').getAttribute('data-river-time'));
+  await page.waitForFunction(
+    (t) => Number(document.querySelector('#three').dataset.riverTime) > t,
+    riverTime,
+  );
+  const districtTime = Number(await page.locator('#three').getAttribute('data-district-time'));
+  await page.waitForFunction(
+    (t) => Number(document.querySelector('#three').dataset.districtTime) > t,
+    districtTime,
+  );
+  await page.locator('#pauseBeams').click();
+  await page.waitForFunction(
+    () =>
+      document.querySelector('#three').dataset.districtAnimated === 'false' &&
+      document.querySelector('#three').dataset.districtTime === '0',
+  );
+  await page.waitForFunction(
+    () =>
+      document.querySelector('#three').dataset.riverAnimated === 'false' &&
+      document.querySelector('#three').dataset.riverTime === '0',
+  );
+  metrics.river = 'directional ripple overlay; static when paused or reduced';
+  metrics.districts.animation = 'unified complex blanket, independent of pipes, static when paused';
+  metrics.beamAnimation = {
+    initialCityFrame: cityFrame,
+    initialBeamFrame: beamFrame,
+    staticCityFrame: staticCity,
+    movingOverlayFrame: movingOverlay,
+    verified: 'separate live overlay, pause/resume, toggle, static reduced-motion launch',
+  };
+  phase('isolated animated beam renderer and motion controls');
+  assert.deepEqual(errors, []);
+  console.log('Browser regression passed', JSON.stringify(metrics));
+} catch (e) {
+  if (page)
+    await page
+      .screenshot({ path: path.join(out, 'failure.png'), fullPage: true, timeout: 10000 })
+      .catch(() => {});
+  throw e;
+} finally {
+  await writeFile(
+    path.join(out, 'metrics.json'),
+    JSON.stringify({ ...metrics, pageErrors: errors }, null, 2),
+  );
+  if (browser) await browser.close();
+  await new Promise((r) => server.close(r));
+}

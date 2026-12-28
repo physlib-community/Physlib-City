@@ -30,19 +30,19 @@ jobs:
     env:
       LAKE_CACHE_DIR: .lake/cache
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
       - run: node --test test/elaborated-pilot.test.mjs
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: leanprover-community/physlib
           ref: ${{ matrix.revision }}
           path: .pilot-physlib
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: PierreSenellart/result-graph
           ref: 2ee55ff6e521eabe71ecddac797e12f64448a5b6
@@ -65,7 +65,7 @@ jobs:
         run: lake cache get --scope="physlib-master/$(tr '/:' '--' < lean-toolchain | tr -d '[:space:]')/physlib" || echo "Cache unavailable; build selected roots"
       - name: Build and extract selected roots
         run: node scripts/run-elaborated-pilot.mjs .pilot-physlib .pilot-result-graph pilot-evidence ${{ matrix.scope }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: elaborated-${{ matrix.scope }}-evidence
@@ -90,7 +90,7 @@ jobs:
         if: matrix.scope == 'full' && steps.native.outcome == 'success'
         continue-on-error: true
         run: node scripts/pack-native-metadata.mjs validate pilot-evidence/snapshot.json native-evidence
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: matrix.scope == 'full' && steps.native.outcome == 'success' && steps.validate_native.outcome == 'success'
         with:
           name: native-full-evidence

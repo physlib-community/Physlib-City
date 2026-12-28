@@ -1,6 +1,6 @@
 # Production backlog and issue-to-spec mapping
 
-Updated 26 November 2026 for review handover. GitHub Issues is the execution tracker; governing specs are current. 32 historical issues were retired with replacement links; history remains. Current confirmed application release: 2c12d5d (run 45820966954). Art implementation paused for feedback; human visual acceptance #70 remains open.
+Updated 26 November 2026 for review handover. GitHub Issues is the execution tracker; governing specs are current. 32 historical issues were retired with replacement links; history remains. November visual baseline: 2c12d5d (run 45820966954). Art implementation paused for feedback; human visual acceptance #70 remains open.
 
 - Art epic [#64](https://github.com/Sudo-RR/Physlib-knowledge-graph/issues/64) — [Art specification](ART-ROADMAP.md)
 - Integration epic [#65](https://github.com/Sudo-RR/Physlib-knowledge-graph/issues/65) — [Integration specification](INTEGRATION-ROADMAP.md)

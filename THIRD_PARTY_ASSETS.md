@@ -96,3 +96,9 @@ site/city-district-lod.js generates a 256x128 facade atlas in Canvas from origin
   - mega_01.obj: caf8c63d01e2c89862c86d04fd9f13ed0c3cf380
 - Licence receipt: site/assets/licenses/synthcity-mit.txt (verbatim). No separate building-model credit identified in upstream README; root licence is the basis for reuse. If different asset-specific terms become known, remove the model.
 - Art-only G1 skyline; not source-linked mathematical role assignment. Existing procedural shapes serve as fallback and preserve atomic-age circular towers.
+
+## Website integration
+
+The Geist and Geist Mono Latin WOFF2 files come from [physlib-website public/fonts](https://github.com/physlib-community/physlib-website/tree/f201c0605af80a114f48c608749aa443f228338f/public/fonts). The original SIL Open Font License is distributed as assets/licenses/geist-OFL.txt. The favicon is the same revision's public/physlib-icon-dark.svg, copied unchanged as assets/physlib.svg. The dark interface adapts that project's design tokens and wordmark styling under Apache 2.0. The application package includes assets/licenses/apache-2.0.txt and the complete installed Three.js notice at assets/licenses/three-mit.txt.
+
+The AeroView-derived facade code in site/city-v2-facades.js retains its source reference, copyright and assets/licenses/aeroview-mit.txt. On 28 December 2026 the five SynthCity OBJ blob IDs above matched the pinned upstream tree. Its root MIT licence and README were rechecked. The car and audio credits do not describe these buildings. No separate model licence was found in that tree. The package metadata discrepancy remains recorded above.

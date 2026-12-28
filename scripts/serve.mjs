@@ -23,7 +23,7 @@ createServer(async (req, res) => {
   if (!file.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
   try {
     const body = await readFile(file);
-    const type = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' }[path.extname(file)] || 'application/octet-stream';
+    const type = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.css': 'text/css', '.json': 'application/json' }[path.extname(file)] || 'application/octet-stream';
     res.writeHead(200, { 'Content-Type': `${type}; charset=utf-8` }).end(body);
   } catch { res.writeHead(404).end('Not found. Build and package the city (see docs/DEVELOPMENT.md).'); }
 }).listen(4173, '127.0.0.1', () => console.log('http://127.0.0.1:4173 — '+(legacy?'legacy source preview':'packaged Geneva city')));

@@ -2,6 +2,8 @@
 
 Read [Handover](HANDOVER.md) for verified revision/counts, [Development](DEVELOPMENT.md) for reproduction, and [AGENTS](../AGENTS.md) for contribution boundaries.
 
+The [community runbook](COMMUNITY.md) covers deployment. The headless graph pipeline is independently documented in [PhysRAG handover](PHYSRAG-HANDOVER.md).
+
 ## Data flow
 
 ```mermaid
@@ -37,7 +39,7 @@ The separately authorized [PhysRAG offline export](PHYSRAG-HANDOVER.md) reuses t
 | Geography and deterministic source placement | [geneva-g1-geometry.js](../site/geneva-g1-geometry.js), [geneva-production-layout.js](../site/geneva-production-layout.js), [geneva-civic-fabric.js](../site/geneva-civic-fabric.js) |
 | Build manifest and evidence | [build-geneva-production.mjs](../scripts/build-geneva-production.mjs), [build-geneva-evidence.mjs](../scripts/build-geneva-evidence.mjs), [build-geneva-history.mjs](../scripts/build-geneva-history.mjs) |
 | Lean extraction | [elaborated-pilot.yml](../.github/workflows/elaborated-pilot.yml), [native-lean-metadata.lean](../scripts/native-lean-metadata.lean), [adapt-result-city.mjs](../scripts/adapt-result-city.mjs), [pack-native-metadata.mjs](../scripts/pack-native-metadata.mjs), [publish-elaborated.mjs](../scripts/publish-elaborated.mjs) |
-| Current application | [geneva-g1.html](../site/geneva-g1.html), [geneva-g1.js](../site/geneva-g1.js) — orchestration, DOM, scene, camera, selection |
+| Current application | [geneva-g1.html](../site/geneva-g1.html), [geneva-g1.js](../site/geneva-g1.js) — orchestration, DOM, scene, camera, selection. [Interface styles](../site/geneva-g1.css) and [pointer controls](../site/geneva-pointer.js) are separate |
 | Visible city projection | [geneva-city-scope.js](../site/geneva-city-scope.js), [geneva-breathing-city.js](../site/geneva-breathing-city.js), [geneva-topdown-plan.js](../site/geneva-topdown-plan.js) |
 | Skywalks, role markers and utility evidence | [geneva-network-hierarchy.js](../site/geneva-network-hierarchy.js), [geneva-beam-network.js](../site/geneva-beam-network.js), [geneva-legibility.js](../site/geneva-legibility.js) |
 | Architecture, materials, water and labels | [geneva-architectural-materials.js](../site/geneva-architectural-materials.js), [geneva-district-lighting.js](../site/geneva-district-lighting.js), [geneva-role-signatures.js](../site/geneva-role-signatures.js), [geneva-night-terrain.js](../site/geneva-night-terrain.js), [geneva-city-labels.js](../site/geneva-city-labels.js), [geneva-civic-render.js](../site/geneva-civic-render.js) |

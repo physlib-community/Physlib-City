@@ -1,17 +1,6 @@
-name: City v2 preview checks
+name: City validation
 on:
   pull_request:
-    paths:
-      - 'site/city-v2*'
-      - 'site/geneva-*'
-      - 'scripts/build-geneva-production.mjs'
-      - 'test/geneva-*'
-      - 'test/geneva-g1*'
-      - 'test/city-v2*'
-      - 'package.json'
-      - 'scripts/package-site.mjs'
-      - 'site/legacy-redirect.js'
-      - '.github/workflows/city-v2-ci.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,8 +8,8 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
       - name: Read pinned fixture source revision
@@ -28,7 +17,7 @@ jobs:
         run: |
           revision=$(node -e 'const g=require("./test/fixtures/city/graph.json");if(!/^[0-9a-f]{40}$/.test(g.source.revision))throw Error("Invalid fixture revision");console.log(g.source.revision)')
           echo "revision=$revision" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: leanprover-community/physlib
           ref: ${{ steps.fixture.outputs.revision }}
@@ -36,6 +25,9 @@ jobs:
           persist-credentials: false
       - run: npm ci
       - run: npm test
+        env:
+          PYTHON_BIN: python3
+      - run: npm run validate:assets
       - run: npm run build:city
       - name: Check v2 preview bundle
         run: test -s site/assets/city-v2-bundle.js && test -f site/city-v2.html
@@ -58,3 +50,8 @@ jobs:
           ls dist/site/assets/geneva-g1-bundle.*.js >/dev/null
           grep -Fq 'location.replace("index.html"+location.search+location.hash)' dist/site/city-v2.html
           node --input-type=module -e 'import fs from "node:fs"; const p=JSON.parse(fs.readFileSync("dist/site/data/geneva-production.json"));const g=JSON.parse(fs.readFileSync("test/fixtures/city/graph.json"));if(p.model.source.revision!==g.source.revision||p.apiMaps.length!==p.contributor.maps.length||!p.apiMaps.length)throw Error("Fixture API map provenance or coverage mismatch")'
+      - name: Verify links after a simulated repository transfer
+        env:
+          PREVIEW_REPOSITORY: example-org/renamed-city
+        run: |
+          GITHUB_REPOSITORY="$PREVIEW_REPOSITORY" npm run package:site

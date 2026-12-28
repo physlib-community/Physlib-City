@@ -1,4 +1,8 @@
-# Handover — 26 November 2026
+# Handover
+
+Read [community operations](COMMUNITY.md) for the current release process and [offline graph handover](PHYSRAG-HANDOVER.md) for the backend, including the December Frontier work. Verify live revisions from the public manifests and the final Pages step. The figures below describe the November visual baseline only.
+
+## Historical review baseline, 26 November 2026
 
 This is the review baseline for the independent PhysLib City prototype. Visual iteration is paused for collaborator feedback; no claim of upstream endorsement or partnership. [Open city](https://sudo-rr.github.io/Physlib-knowledge-graph/) · [Architecture](ARCHITECTURE.md) · [Development](DEVELOPMENT.md) · [Backlog](BACKLOG.md).
 
@@ -52,9 +56,9 @@ Measured review rendering: 1440×864 CSS workspace (96% of 1440×900 viewport), 
 - Source scanner and lexical role classification are partial/heuristic. Full Mathlib is not rendered; external graph targets are scoped. Native metadata is available only for matching extraction and recorded values/ranges.
 - API-map citation resolution is file-level plus parsed named references, not verified exact claim-to-declaration resolution. TODO reconciliation, structured query database, construction-site initiative lifecycle, PaperView exchange and RAG/agents are not implemented.
 - Publication skips a superseded upstream revision; green CI alone does not mean live release (#80). Never disable freshness or provenance checks. See [runbook](DEVELOPMENT.md).
-- Project-wide licence grant is not present in the repository; preserve third-party notices and resolve reuse terms with maintainer before external redistribution.
+- City uses [Apache 2.0](../LICENSE.txt). Preserve [third-party notices](../THIRD_PARTY_ASSETS.md).
 
-## Next work (not yet started)
+## November roadmap (check issue status before starting)
 K0 #85 canonical typed data schema, K1 #86 revision-aware ingestion, K2 #78 exact references, K3 #87 analytics, K4 #88 query-driven Macro/Meso/Micro, K5 #89 reconciliation, K6 #71–74 initiatives and K7 #76 retrieval/agents. PaperView exchange #75 is a proposed collaboration boundary; no integration or agreement implied. #77 evidence and #80 release reliability are cross-cutting; #79 usability remains open.
 
 ## Historical evidence and maintenance

@@ -1,4 +1,4 @@
-# PhysLib City
+# Physlib City
 
 **[Explore the live city](https://sudo-rr.github.io/Physlib-knowledge-graph/)** · [Current release and handover](docs/HANDOVER.md) · [Issues](https://github.com/Sudo-RR/Physlib-knowledge-graph/issues) · [Builds](https://github.com/Sudo-RR/Physlib-knowledge-graph/actions)
 
@@ -13,7 +13,13 @@ An independent, source-linked visualisation and contributor interface for [PhysL
 
 The proposed queryable knowledge base, formalisation initiatives and PaperView interoperability are **future work**, not features already delivered.
 
+## Graph releases
+
+The [offline graph pipeline](docs/PHYSRAG-HANDOVER.md) exports revision-pinned Physlib and Mathlib declaration graphs for PhysRAG. An optional historical Frontier export requires aligned source locks. These downloads are separate from the visual application.
+
 ## Start here
+
+See [website integration and operations](docs/COMMUNITY.md) for the release checklist, visual conventions and workflow responsibilities.
 
 | Reader | Read |
 |---|---|
@@ -44,4 +50,4 @@ WASD moves; arrows rotate/zoom in 3D and pan on the map. Drag pans, right/Shift-
 
 ## Contributor boundaries
 
-Keep source identities, revision provenance and evidence semantics separate from art. No upstream writes or private correspondence. Read [third-party asset notices](THIRD_PARTY_ASSETS.md); the repository does not currently include a project-wide licence grant, so confirm licensing with the maintainer before redistribution or external reuse. Historical designs and benchmark evidence are preserved at the [pre-handover commit](https://github.com/Sudo-RR/Physlib-knowledge-graph/tree/2c12d5d21022a09fe9ff50e85195958e8adea569); they are not current instructions.
+Keep source identities, revision provenance and evidence semantics separate from art. No upstream writes or private correspondence. Read [third-party asset notices](THIRD_PARTY_ASSETS.md); the project uses [Apache 2.0](LICENSE.txt). Preserve all third-party notices. Historical designs and benchmark evidence are preserved at the [pre-handover commit](https://github.com/Sudo-RR/Physlib-knowledge-graph/tree/2c12d5d21022a09fe9ff50e85195958e8adea569); they are not current instructions.

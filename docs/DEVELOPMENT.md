@@ -1,5 +1,7 @@
 # Developer and release runbook
 
+For website links, workflow permissions and release checks see [community operations](COMMUNITY.md). Run from the repository root. Set PYTHON_BIN to python3 to include packaging and Frontier guards. Set LEAN_BIN to a compatible Lean executable for the optional real extractor test. Set CHROMIUM_PATH only when using an existing compatible Chromium binary. The package command validates fingerprints, destination links and shipped licences.
+
 ## Setup
 Clone the repository and use Node 22 (package requires >=20; CI uses 22), npm and Git. For source-data builds clone PhysLib into .physlib-source and checkout the intended clean revision; use the Mathlib revision from its lake-manifest.json. Reproduce the exact workflow for real-data builds. Never commit generated JSON/bundles or the upstream checkout.
 

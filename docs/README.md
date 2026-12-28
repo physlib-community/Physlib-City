@@ -4,6 +4,7 @@ Use the following as the **current** documents. The active issue queue is GitHub
 
 | Document | Role |
 |---|---|
+| [Community operations](COMMUNITY.md) | Website integration, ownership, publication and migration checks |
 | [Handover](HANDOVER.md) | Verified review release, current capabilities, limitations and next work |
 | [Architecture](ARCHITECTURE.md) | Data flow, code map, generated artifacts, compatibility boundary |
 | [Development](DEVELOPMENT.md) | Local setup, test and release procedures |
