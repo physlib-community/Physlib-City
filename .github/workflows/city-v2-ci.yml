@@ -55,3 +55,12 @@ jobs:
           PREVIEW_REPOSITORY: example-org/renamed-city
         run: |
           GITHUB_REPOSITORY="$PREVIEW_REPOSITORY" npm run package:site
+      - name: Check the interface without WebGL
+        run: |
+          npm install --no-save --package-lock=false playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node scripts/serve.mjs &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4173/ >/dev/null
+          node scripts/check-city-interface.mjs chromium

@@ -69,3 +69,21 @@ WASD camera-relative pan, left/right arrows rotate in 3D, up/down zoom; arrows p
 
 For independently pinned offline declaration artifacts, frozen/upstream workflows and exact-index join limitations, see [PhysRAG regeneration and handover](PHYSRAG-HANDOVER.md). Extraction uses isolated Linux workers and a separate narrow publisher; never import new upstream initializers with publisher credentials.
 Static site: no tokens or private data in published files. External data is untrusted, render text safely, pin source links and verify hashes. Preserve third-party asset license records. Document decisions and blockers in handover; actual run IDs and tested revisions beat claims. No unreviewed upstream writes or inferred approval.
+
+## Cross-browser interface regression
+
+With the packaged application ready, install Playwright as in Setup and run
+`npx playwright install chromium firefox webkit`. Start `npm run serve` in
+one terminal. In a second terminal run:
+
+```sh
+node scripts/check-city-interface.mjs chromium
+node scripts/check-city-interface.mjs firefox
+node scripts/check-city-interface.mjs webkit
+```
+
+These checks deliberately disable WebGL and fail the first snapshot request.
+They exercise retry, the navigation map, both local fonts, search and the
+controls at 320, 390, 768 and 1440 CSS pixels. They complement the separate
+full-detail Chromium suite, which requires WebGL. WebKit coverage is an
+engine check. A physical iPhone or iPad remains useful for touch review.
