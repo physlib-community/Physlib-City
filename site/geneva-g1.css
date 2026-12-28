@@ -12,15 +12,15 @@
 }
 
 :root {
-  --city-screen: #0b1420;
-  --city-panel: #0b1420;
-  --city-control: #0f2547;
-  --accent: #6fb7ff;
-  --link: #6fb7ff;
-  --city-text: #e9edf2;
-  --city-muted: #94a1b1;
-  --city-divider: #243245;
-  --city-focus: #6fb7ff;
+  --city-screen: #f6f7f9;
+  --city-panel: #f6f7f9;
+  --city-control: #e6f3fc;
+  --accent: #1f4da3;
+  --link: #1f4da3;
+  --city-text: #0e1722;
+  --city-muted: #586271;
+  --city-divider: #d6dbe3;
+  --city-focus: #1f4da3;
   --city-housing: #d0d0d0;
   --city-lcd: #4a5a3a;
   --city-lcd-dark: #354525;
@@ -31,7 +31,7 @@
   --city-quay: #aaa89b;
   --city-metal: #909090;
   --city-glass: #687f76;
-  color-scheme: dark;
+  color-scheme: light;
   accent-color: var(--accent);
 }
 
@@ -205,7 +205,7 @@ header h1 {
 button,
 select,
 input {
-  color-scheme: dark;
+  color-scheme: light;
 }
 button,
 select {
@@ -266,14 +266,14 @@ a:hover {
 #sourceControls input {
   width: 100%;
   padding: 8px;
-  background: #0f2547;
-  color: #e9edf2;
-  border: 1px solid #243245;
+  background: #e6f3fc;
+  color: #0e1722;
+  border: 1px solid #d6dbe3;
   font: inherit;
 }
 #sourceControls label {
   font-size: 11px;
-  color: #94a1b1;
+  color: #586271;
 }
 #sourceList {
   display: grid;
@@ -297,11 +297,11 @@ a:hover {
 #sourceDetails details {
   margin: 6px 0;
   padding: 5px;
-  border-top: 1px solid #243245;
+  border-top: 1px solid #d6dbe3;
 }
 #sourceDetails summary {
   cursor: pointer;
-  color: #6fb7ff;
+  color: #1f4da3;
 }
 #sourceDetails a {
   display: inline;
@@ -322,7 +322,7 @@ aside {
 }
 #researchTools,
 #historyTools {
-  border-top: 1px solid #243245;
+  border-top: 1px solid #d6dbe3;
   padding: 8px 0;
   font-size: 12px;
   overflow-wrap: anywhere;
@@ -330,12 +330,12 @@ aside {
 #researchTools summary,
 #historyTools summary {
   cursor: pointer;
-  color: #6fb7ff;
+  color: #1f4da3;
 }
 #researchTools textarea {
   width: 100%;
-  background: #0f2547;
-  color: #e9edf2;
+  background: #e6f3fc;
+  color: #0e1722;
 }
 #researchTools pre {
   white-space: pre-wrap;
@@ -353,7 +353,7 @@ aside {
 #historyPanel td,
 #historyPanel th {
   padding: 4px;
-  border-bottom: 1px solid #243245;
+  border-bottom: 1px solid #d6dbe3;
   text-align: left;
 }
 #historyPanel details {
@@ -472,7 +472,7 @@ main {
   min-width: 0;
   padding: 0;
   border: 1px solid var(--city-divider);
-  background: #0b1420f7;
+  background: #f6f7f9f7;
   box-shadow: -8px 0 30px #0007;
   overflow: visible;
   display: flex;
@@ -519,7 +519,7 @@ main {
   width: 3px;
   height: 40px;
   border-radius: 3px;
-  background: #6fb7ff88;
+  background: #1f4da388;
 }
 #sidebarGrip:focus-visible {
   outline: 2px solid var(--city-focus);
@@ -534,7 +534,7 @@ main {
   padding: 8px 12px;
   border: 1px solid var(--city-divider);
   border-radius: 4px;
-  background: #0b1420e6;
+  background: #f6f7f9e6;
   color: var(--city-text);
   font-size: 12px;
   pointer-events: none;
@@ -590,7 +590,7 @@ main {
 }
 #declarationTravel summary {
   cursor: pointer;
-  color: #6fb7ff;
+  color: #1f4da3;
 }
 #qualifiedResults {
   display: grid;
@@ -632,7 +632,7 @@ main {
 }
 #apiPlanning summary {
   cursor: pointer;
-  color: #6fb7ff;
+  color: #1f4da3;
 }
 #apiMapList {
   display: grid;
@@ -668,8 +668,8 @@ main {
   bottom: 10px;
   z-index: 4;
   max-width: min(350px, calc(100% - 20px));
-  background: #0b1420ee;
-  color: #f0f4f6;
+  background: #f6f7f9ee;
+  color: #0e1722;
   border: 1px solid #63777d;
   border-radius: 4px;
   padding: 7px 10px;
@@ -702,8 +702,8 @@ main {
   left: 10px;
   top: 10px;
   z-index: 4;
-  background: #0b1420ee;
-  color: #f0f4f6;
+  background: #f6f7f9ee;
+  color: #0e1722;
   border: 1px solid #63777d;
   border-radius: 4px;
   padding: 8px;
@@ -739,7 +739,7 @@ main {
   width: 18px;
   height: 18px;
   color: #fff;
-  background: #0f2547;
+  background: #e6f3fc;
   flex-shrink: 0;
 }
 #linkReadout {
@@ -811,11 +811,11 @@ main {
   z-index: 4;
   max-width: min(270px, calc(100% - 20px));
   padding: 7px 10px;
-  background: #0b1420ee;
+  background: #f6f7f9ee;
   border: 1px solid #63777d;
   border-radius: 4px;
   font-size: 11px;
-  color: #e5edf2;
+  color: #0e1722;
 }
 #mapDistrictKey summary {
   cursor: pointer;
@@ -845,7 +845,7 @@ main {
   font-size: 10px;
 }
 #map {
-  background: #0f2547;
+  background: #e6f3fc;
 }
 /* Graph-first immersive workspace. All controls float over one full-bleed city. */
 header {
@@ -853,8 +853,8 @@ header {
   padding: 0 12px;
   flex-wrap: nowrap;
   gap: 8px;
-  background: #0b1420;
-  border-bottom: 1px solid #243245;
+  background: #f6f7f9;
+  border-bottom: 1px solid #d6dbe3;
 }
 header > div {
   display: flex;
@@ -910,8 +910,8 @@ header nav {
 .selection-bar button {
   font-size: 12px;
   padding: 6px 9px;
-  background: #0b1420e8;
-  color: #e5ebef;
+  background: #f6f7f9e8;
+  color: #0e1722;
   border-color: #586271;
   border-radius: 4px;
   min-height: 30px;
@@ -919,26 +919,26 @@ header nav {
 .controls button[aria-pressed='true'] {
   background: #1f4da3;
   color: #f2f8fb;
-  border-color: #6fb7ff;
+  border-color: #1f4da3;
 }
 .controls button:hover,
 .selection-bar button:hover {
-  border-color: #6fb7ff;
+  border-color: #1f4da3;
 }
 #quickSearch {
   width: clamp(180px, 20vw, 310px);
   min-width: 0;
   height: 34px;
   padding: 7px 10px;
-  color: #edf2f5;
-  background: #0b1420f5 !important;
-  border: 1px solid #94a1b1;
+  color: #0e1722;
+  background: #f6f7f9f5 !important;
+  border: 1px solid #586271;
   border-radius: 5px;
   font: 12px system-ui;
   box-shadow: none;
 }
 #quickSearch::placeholder {
-  color: #bac9d2;
+  color: #586271;
 }
 .selection-bar {
   position: absolute;
@@ -961,7 +961,7 @@ header nav {
   max-width: calc(100% - 145px);
   padding: 6px 9px;
   border-radius: 4px;
-  background: #0b1420ee;
+  background: #f6f7f9ee;
   border: 1px solid #586271;
   font-size: 11px;
 }
@@ -974,7 +974,7 @@ header nav {
   bottom: var(--hud-bottom);
   right: 10px;
   width: min(var(--sidebar-width), calc(100% - 20px));
-  background: #0b1420f5;
+  background: #f6f7f9f5;
   border-color: #586271;
   box-shadow: none;
 }
@@ -991,7 +991,7 @@ header nav {
   right: 10px;
   bottom: var(--hud-bottom);
   z-index: 5;
-  background: #0b1420ee;
+  background: #f6f7f9ee;
   border: 1px solid #586271;
   padding: 6px 9px;
   border-radius: 4px;
@@ -1139,7 +1139,7 @@ header h1 {
     system-ui,
     sans-serif;
   letter-spacing: -0.04em;
-  color: #e9edf2;
+  color: #0e1722;
 }
 header a {
   text-decoration: none;
@@ -1153,7 +1153,7 @@ pre {
   font-family: 'Geist Mono', monospace;
 }
 header h1 span {
-  color: #a9d0f8;
+  color: #0a72d6;
 }
 header h1 b {
   margin-left: 12px;
@@ -1179,14 +1179,14 @@ header nav a:hover {
 }
 .controls button:hover,
 .selection-bar button:hover {
-  background: #0f2547;
+  background: #e6f3fc;
 }
 .controls button[aria-pressed='true'] {
   background: #1f4da3;
   color: white;
 }
 :focus-visible {
-  outline: 2px solid #6fb7ff;
+  outline: 2px solid #1f4da3;
   outline-offset: 2px;
 }
 #startup {
@@ -1196,9 +1196,9 @@ header nav a:hover {
   place-content: center;
   padding: 24px;
   z-index: 30;
-  background: #0b1420;
+  background: #f6f7f9;
   text-align: center;
-  color: #e9edf2;
+  color: #0e1722;
 }
 #startup a {
   margin-top: 12px;
@@ -1254,8 +1254,8 @@ header nav a:hover {
   width: 105px;
   min-height: 32px;
   padding: 4px 8px;
-  background: #0b1420ee;
-  color: #a9d0f8;
+  background: #f6f7f9ee;
+  color: #0a72d6;
   border: 1px solid #586271;
   border-radius: 6px;
   font: 500 13px Geist, sans-serif;
@@ -1263,15 +1263,40 @@ header nav a:hover {
 #mapDistrictLegend button, #districtKey button {
   padding: 5px;
   text-align: left;
-  background: #0f2547;
-  border: 1px solid #243245;
-  color: #e9edf2;
+  background: #e6f3fc;
+  border: 1px solid #d6dbe3;
+  color: #0e1722;
   overflow-wrap: anywhere;
   font: 500 12px Geist, sans-serif;
 }
 #mapDistrictLegend button:hover, #districtKey button:hover {
-  border-color: #6fb7ff;
+  border-color: #1f4da3;
 }
 @media (max-width: 850px) {
   #jumpDistrict { flex: 1 0 90px; min-width: 0; }
 }
+
+/* Daylight workspace */
+body, header, #citySidebar, #startup, .viewport, #map, #three {
+  color: #0e1722;
+  background: #f6f7f9;
+}
+header, .controls button, .selection-bar button, #selectionStatus, #jumpDistrict,
+#complexKey, #semanticKey, #mapDistrictKey, #cityHelp, #citySidebar, #mapHint {
+  background: #fffffff5;
+  border-color: #bac9da;
+  color: #0e1722;
+}
+#citySidebar :is(section, details, input, select, button, pre, .qualified-edge),
+#semanticKey details, #mapDistrictLegend button, #districtKey button {
+  background-color: #fff;
+  border-color: #d6dbe3;
+  color: #0e1722;
+}
+#citySidebar :is(p,small,summary,h2,h3,label,div,span,code), #semanticKey :is(div,small,summary),
+#complexKey :is(strong,small), #mapDistrictKey small, #cityHelp :is(div,small) {color:#243245}
+#citySidebar button:hover, #citySidebar button[aria-current=true], #districtKey button:hover,
+#mapDistrictLegend button:hover {background:#e6f3fc;color:#173a7c}
+#citySidebar a, header a, #startup a {color:#1f4da3}
+#quickSearch {color:#0e1722;background:white!important;border-color:#94a1b1}
+.controls button[aria-pressed=true] {background:#1f4da3;color:white}

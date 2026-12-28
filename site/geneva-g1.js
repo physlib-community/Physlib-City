@@ -1,3 +1,4 @@
+import { addWorksite } from './geneva-worksite.js';
 import { expoKit } from './geneva-expo.js';
 import { installPointerControls } from './geneva-pointer.js';
 import { anchorShift } from './geneva-navigation.js';
@@ -144,8 +145,8 @@ const svg = el(
 );
 const synthKit = buildSynthKit(THREE),
   roofMeshes = Object.fromEntries(Object.entries(synthKit).map(([id, geo]) => [id, meshPlanOutline(geo)]));
-el('rect', { x: -30, y: -30, width: 1060, height: 860, fill: '#172730' }, svg);
-for (const s of p.sectors) el('polygon', { points: pts(s.polygon), fill: '#303e47' }, svg);
+el('rect', { x: -30, y: -30, width: 1060, height: 860, fill: '#e6f3fc' }, svg);
+for (const s of p.sectors) el('polygon', { points: pts(s.polygon), fill: '#fafafa' }, svg);
 const boroughDefs = el('defs', {}, svg),
   boroughLayer = el(
     'g',
@@ -171,7 +172,7 @@ for (const region of envelopes) {
     },
     boroughLayer,
   );
-  el('path', { d: region.path, fill: color, opacity: 0.24, 'data-borough-fill': 'true' }, group);
+  el('path', { d: region.path, fill: color, opacity: 0.46, 'data-borough-fill': 'true' }, group);
   el(
     'path',
     {
@@ -188,9 +189,9 @@ for (const region of envelopes) {
   );
   mapParts.push({ element: group, area: region.area });
 }
-el('polygon', { points: pts(p.water), fill: '#193f54' }, svg);
+el('polygon', { points: pts(p.water), fill: '#62c6ed' }, svg);
 for (const q of p.parks)
-  el('polygon', { points: pts(q.polygon), fill: '#324f43', stroke: '#263d36', 'stroke-width': 1 }, svg);
+  el('polygon', { points: pts(q.polygon), fill: '#87cd77', stroke: '#263d36', 'stroke-width': 1 }, svg);
 for (const q of p.shorelines)
   el(
     'polyline',
@@ -534,8 +535,8 @@ for (const b of layout?.boroughs || []) {
       'text-anchor': 'middle',
       'font-size': 10,
       'font-weight': 700,
-      fill: districtColor(b.area) || b.color,
-      stroke: '#172730',
+      fill: "#0f2547",
+      stroke: '#e6f3fc',
       'stroke-width': 2.7,
       'paint-order': 'stroke',
     },
@@ -848,14 +849,14 @@ function init3D() {
   hemi = new THREE.HemisphereLight('#dceaff', '#68757a', 0.85);
   scene.add(hemi);
   sun = new THREE.DirectionalLight('#fff0d9', 2.65);
-  sun.position.set(-650, 720, -320);
+  sun.position.set(-520, 940, 520);
   scene.add(sun);
   const material = (color, roughness = 0.85) =>
     new THREE.MeshStandardMaterial({ color, roughness, side: THREE.DoubleSide });
   const ground = nightPaving('ground'),
     land = nightPaving('land'),
     water = riverMaterial(),
-    green = material('#263e37'),
+    green = material('#80c86e'),
     quay = material('#536570'),
     bridge = material('#768490'),
     asphalt = nightPaving('asphalt');
@@ -918,7 +919,20 @@ function init3D() {
     cylinderGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 24),
     coneGeo = new THREE.ConeGeometry(0.5, 1, 24),
     ringGeo = new THREE.TorusGeometry(0.5, 0.035, 8, 32);
-  // No simulated contact shadows: night paving supplies surface detail.
+
+  // Project a short directional contact shadow onto the paving in one batch.
+  const shadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),
+    new THREE.MeshBasicMaterial({color:'#173a7c', transparent:true, opacity:.18, depthWrite:false}), towers.length);
+  const shadow = new THREE.Object3D();
+  towers.forEach((t,i) => {
+    const length = t.h*.32;
+    shadow.position.set(t.x-500+length*.354,.34,t.z-400-length*.354);
+    shadow.rotation.set(-Math.PI/2,0,Math.PI/4);
+    shadow.scale.set(length+t.w,t.d,1);
+    shadow.updateMatrix();
+    shadows.setMatrixAt(i,shadow.matrix);
+  });
+  scene.add(shadows);
   const civicDetail = renderCivicFabric(THREE, scene, civic, facade, surfaces);
   const batches = new Map(),
     dummy = new THREE.Object3D(),
@@ -930,7 +944,7 @@ function init3D() {
     if (!tinted.has(key)) {
       const m = facade[t.style].clone();
       const color = new THREE.Color(districtColor(t.area) || t.color);
-      m.color.lerp(color, 0.17);
+      m.color.lerp(color, 0.53);
       m.emissive.lerp(color, 0.55);
       applyFacadeProjection(m, { role: rolePattern(t), tint: color });
       tinted.set(key, m);
@@ -1196,7 +1210,7 @@ function init3D() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
   const disposeSky = installSkyEnvironment(THREE, renderer, scene);
-  setDusk();
+  setDaylight();
   for (const m of facade) m.emissiveIntensity = 0.65;
   for (const t of [surfaces.concrete, surfaces.asphalt])
     t.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
@@ -1248,7 +1262,7 @@ function init3D() {
   // Draw plates last on the overlay, above the pipes even on paused frames.
   const labelScene = beamRenderer && (districtLights || riverOverlay) ? beamScene : scene;
   for (const plate of plates3D) labelScene.add(plate);
-  host.dataset.terrainStyle = 'night-paving-flow';
+  host.dataset.terrainStyle = 'daylight-river';
   host.dataset.riverAnimated = 'false';
   host.dataset.riverTime = '0';
   renderer.domElement.tabIndex = 0;
@@ -1437,7 +1451,7 @@ function init3D() {
         host.dataset.triangles = String(renderer.info.render.triangles);
         host.dataset.renderMetrics = JSON.stringify({
           ...lod,
-          lighting: 'dusk',
+          lighting: 'daylight',
           quality,
           cpuRenderMs,
           pixelRatio: renderer.getPixelRatio(),
@@ -2171,19 +2185,27 @@ function drawApiMap() {
         cy: s.z,
         rx: s.w * 0.66 + 2,
         ry: s.d * 0.66 + 2,
-        fill: 'none',
-        stroke: '#d6a8ff',
+        fill: '#ffbe2588',
+        stroke: '#a23a00',
+        'vector-effect': 'non-scaling-stroke',
         'stroke-width': 2,
         'stroke-dasharray': '4 2',
         'data-api-complex': entry.id,
       },
       apiMapLayer,
     );
+    el('path', {
+      d: 'M-4 6V-6H7V0M-7-6H-4L1-10L7-6',
+      transform: 'translate(' + s.x + ' ' + s.z + ')',
+      stroke: '#822e00', 'stroke-width': 1.8, fill: 'none',
+    }, apiMapLayer);
     if (apiMapGroup) {
+      const height = Math.max(8, ...layout.buildings.filter(t => t.complexId === s.id).map(t => t.h*1.22));
+      addWorksite(apiMapGroup, s, height);
       const mesh = new THREE.Mesh(
         new THREE.RingGeometry(0.87, 1, 32),
         new THREE.MeshBasicMaterial({
-          color: '#d6a8ff',
+          color: '#ffae00',
           side: THREE.DoubleSide,
           depthTest: false,
           transparent: true,
@@ -2197,6 +2219,7 @@ function drawApiMap() {
       apiMapGroup.add(mesh);
     }
   }
+  $('openPlanning').setAttribute('aria-pressed', String(!!activeApiMap));
   $('three').dataset.apiMapMarkers = String(count);
   invalidate();
 }
@@ -2210,13 +2233,13 @@ function setApiMap(map) {
   history.replaceState(null, '', url);
   drawApiMap();
 }
-function setDusk() {
+function setDaylight() {
   invalidate();
   if (!scene) return;
-  scene.background.set('#152330');
-  hemi.intensity = 0.95;
-  sun.intensity = 1.32;
-  scene.environmentIntensity = 0.45;
+  scene.background.set('#c6eaff');
+  hemi.intensity = 1.75;
+  sun.intensity = 3.15;
+  scene.environmentIntensity = 0.78;
   for (const m of massGroup.children.map((o) => o.material).filter((m) => m?.emissiveMap))
     m.emissiveIntensity = 0.65;
   renderer.toneMappingExposure = 1.15;
@@ -2397,9 +2420,30 @@ document.addEventListener('focusin', (e) => {
   if (e.target.closest?.('input,textarea,select,[contenteditable=true],[role=separator]')) heldKeys.clear();
 });
 if (production) {
+  $('openPlanning').onclick = () => {
+    toggleSidebar(true);
+    $('apiPlanning').open = true;
+    $('apiPlanning').scrollIntoView({block:'start'});
+    $('apiQuery').focus({preventScroll:true});
+  };
   apiMapUI = setupApiMaps(production, setApiMap, (id) => {
     selectComplex(id, null, true);
     if (viewMode === 'plan') mode('oblique');
+    if (innerWidth <= 850 && siteById.has(id)) toggleSidebar(false);
+  }, (map) => {
+    const ids = new Set(map.complexes.map(c => c.id));
+    const rows = layout.buildings.filter(t => ids.has(t.complexId));
+    if (!rows.length) return;
+    if (selectedId) clearSelection();
+    if (filter !== 'all') sourceUI.filter('all');
+    toggleSidebar(false);
+    if (viewMode === 'plan') mode('oblique');
+    const city = viewMode === 'oblique';
+    const rect = (city ? $('three') : svg).getBoundingClientRect();
+    const aspect = rect.width / rect.height;
+    const fit = fitSkyline(rows, aspect, city ? yaw : 0, city ? Math.PI*.19 : Math.PI/2);
+    const half = city ? camera.top : Math.max(430, 530 / aspect);
+    travelTo(fit.x, fit.z, clamp(half / fit.half, 1, 5));
   });
   sourceUI = createSourceInspector({
     production,

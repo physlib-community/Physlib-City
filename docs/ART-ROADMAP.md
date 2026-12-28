@@ -3,11 +3,11 @@
 **Review baseline:** 2c12d5d, actual deployment 45820966954. See [Handover](HANDOVER.md). The A4 design pass reopens visual work for review under #70 with an atomic-age brief; no claim of human acceptance. [Art epic #64](https://github.com/Sudo-RR/Physlib-knowledge-graph/issues/64), [backlog](BACKLOG.md), independent of [integration](INTEGRATION-ROADMAP.md). This document supersedes earlier competing instructions; [prior detailed roadmap](https://github.com/Sudo-RR/Physlib-knowledge-graph/blob/2c12d5d21022a09fe9ff50e85195958e8adea569/docs/ART-ROADMAP.md) preserves design history and measurements.
 
 ## Art brief
-Dense, coherent retro-futuristic metropolis at dusk; preserve source geography and show the mathematical role on each tower. District hue identifies physics; signature geometry identifies inferred role. No colour implies proof or review status. No underground Mathlib, geographic labels, invented edges or semantic scenery. Prefer clear architecture to overlaid clutter.
+Dense, coherent retro-futuristic metropolis in daylight; preserve source geography and show the mathematical role on each tower. District hue identifies physics; signature geometry identifies inferred role. No colour implies proof or review status. No underground Mathlib, geographic labels, invented edges or semantic scenery. Prefer clear architecture to overlaid clutter.
 
 ## A4 design pass · issue #70
 
-Use the Physlib slate, navy, Cherenkov blue and chalk palette at dusk. The original instanced kit in `site/geneva-expo.js` adds orbital observatories and tiered galleries to civic parcels. Structural fins, stepped cornices, projecting decks and entrance canopies distinguish the occupied skyline. Preserve existing imported walls and notices. Decoration has no mathematical meaning.
+Use the Physlib slate, navy, Cherenkov blue and chalk palette in daylight. The original instanced kit in `site/geneva-expo.js` adds orbital observatories and tiered galleries to civic parcels. Structural fins, stepped cornices, projecting decks and entrance canopies distinguish the occupied skyline. Preserve existing imported walls and notices. Decoration has no mathematical meaning.
 
 The Districts menu names each subject and library. The keys visit the nearest matching borough. Pinch and wheel zoom stay anchored to the pointer on the ground plane. Search Enter opens the best displayed match. Flights take 360 ms and are interruptible. Pause or reduced motion jumps directly. Library and large district labels take priority where text would overlap. Overview restores the full skyline.
 
@@ -62,3 +62,7 @@ Current A1.2/A3.6/A4.1 supersede earlier all-edge overview and animated ribbon d
 Art consumes the mathematical manifest read-only. [Architecture](ARCHITECTURE.md) locates modules. No feature scope beyond current request.
 ## Definition of done
 Issue mapped, precise code and tests, actual build and deploy evidence, limitations and human visual review. No further visual work without reviewed feedback.
+
+## Daylight update · #70
+
+The default scene uses a light Physlib workspace, warm paving, sunlit water, saturated subject colours and directional ground shadows. Cars, buses, stops and crossings are static scenery. API maps opens the planning layer. Yellow cranes and striped fences mark visible complexes cited by the selected map, including completed work. The map uses crane outlines. Unresolved references stay in the inspector. Explicit TODO markers remain separate, with no inferred completion status.

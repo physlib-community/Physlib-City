@@ -73,8 +73,8 @@ export function applyFacadeProjection(material,{role=null,tint=null}={}){
     .replace('totalEmissiveRadiance*=1.0-vArchitectRoof;',`totalEmissiveRadiance*=1.0-vArchitectRoof;
      float roleLight=roleSignature(clamp(vRoleCoord,0.0,1.0),${Number(role).toFixed(1)})*(1.0-vArchitectRoof);
      // Darken competing windows; the large uninterrupted strokes dominate.
-     diffuseColor.rgb*=mix(.73,.90,roleLight);
-     totalEmissiveRadiance=totalEmissiveRadiance*.38+mix(uRoleTint,vec3(1.0),.18)*roleLight*1.85;`);
+     diffuseColor.rgb*=mix(.94,1.0,roleLight);
+     totalEmissiveRadiance=totalEmissiveRadiance*.38+mix(uRoleTint,vec3(1.0),.035)*roleLight*1.85;`);
   }
  };
  material.customProgramCacheKey=()=>role===null?'physlib-architectural-facade-v1':'physlib-role-facade-v2-'+role;

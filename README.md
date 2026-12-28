@@ -4,9 +4,11 @@
 
 An independent, source-linked visualisation and contributor interface for [PhysLib](https://github.com/leanprover-community/physlib). Explore formalised physics as a Geneva-inspired city: districts represent physics subjects, complexes group related source modules, buildings represent inferred mathematical roles, and connections represent recorded dependencies. The city is a read-only companion to the existing upstream project, not an official replacement or proof certification system.
 
+[Public metrics, JSON API and MCP setup](docs/DATA-API.md)
+
 ## What works today
 
-- Interactive dusk city and north-up navigation map; search, select, zoom and follow source links.
+- Interactive daylight city and north-up navigation map; search, select, zoom and follow source links.
 - Physics subject colours, role lighting, hierarchical import corridors and local Mathlib stations.
 - Revision-pinned module inventory, API-map passages and citations, qualified Lean declaration navigation, native signatures and direct expression references when compatible extraction is published.
 - Contributor activity/review evidence, research search and history; missing evidence remains explicitly unavailable.

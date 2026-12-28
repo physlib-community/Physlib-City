@@ -1,10 +1,10 @@
 // Art-only, PaperView-inspired subject families. No change to source taxonomy.
 export const districtPalette=Object.freeze({
- ClassicalMechanics:'#ffad48',FluidDynamics:'#e7d36a',Optics:'#ffdc9f',
- QuantumMechanics:'#4b9bff',QuantumInformation:'#829eff',CondensedMatter:'#5084c5',
- Relativity:'#bc8aff',SpaceAndTime:'#a9a1f7',Cosmology:'#8855e9',StringTheory:'#d08ce6',
- ClassicalFieldTheory:'#ff9572',Electromagnetism:'#eab84d',QFT:'#e97892',LatticeQFT:'#c75a82',Particles:'#ff775d',
- StatisticalMechanics:'#7bca83',Thermodynamics:'#b5dc66',ProbabilisticTheory:'#46b69a'
+ ClassicalMechanics:'#ff7800',FluidDynamics:'#00bcdb',Optics:'#ffcb00',
+ QuantumMechanics:'#0075ff',QuantumInformation:'#5756ff',CondensedMatter:'#0095aa',
+ Relativity:'#963aff',SpaceAndTime:'#546bff',Cosmology:'#6e32ce',StringTheory:'#ee46d9',
+ ClassicalFieldTheory:'#ff5738',Electromagnetism:'#ffac00',QFT:'#ff2279',LatticeQFT:'#ca225a',Particles:'#f53724',
+ StatisticalMechanics:'#23c64b',Thermodynamics:'#93cf00',ProbabilisticTheory:'#00c69c'
 });
 export const districtAreas=Object.freeze(Object.keys(districtPalette));
 export const DISTRICT_BLANKET_HZ=.9;

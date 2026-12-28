@@ -4,7 +4,7 @@ import {nightPaving,roadJunctions} from './geneva-night-terrain.js';
 export function renderCivicFabric(THREE,scene,civic,facades,surfaces){
  const group=new THREE.Group();group.name='decorative civic infrastructure';scene.add(group);
  const mat=(c,r=.8)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
- const asphalt=nightPaving('asphalt'),curb=mat('#7496b7'),mark=new THREE.MeshStandardMaterial({color:'#9eabb0',emissive:'#63777d',emissiveIntensity:.42}),roof=mat('#e9edf2'),stone=mat('#1f4da3'),garden=mat('#2f493e'),trunk=mat('#655e55'),leaf=[mat('#46624e'),mat('#607c61'),mat('#779077')],metal=mat('#78838b',.45);
+ const asphalt=nightPaving('asphalt'),curb=mat('#7496b7'),mark=new THREE.MeshStandardMaterial({color:'#9eabb0',emissive:'#63777d',emissiveIntensity:.42}),roof=mat('#e9edf2'),stone=mat('#1f4da3'),garden=mat('#71bf54'),trunk=mat('#655e55'),leaf=[mat('#3cab55'),mat('#65c351'),mat('#a6d853')],metal=mat('#78838b',.45);
  const edge=new THREE.MeshStandardMaterial({color:'#a0a9a8',emissive:'#99c5ef',emissiveIntensity:.48,roughness:.7});
  const lit=new THREE.MeshStandardMaterial({color:'#ffb879',emissive:'#ff6a00',emissiveIntensity:.8});
  const box=new THREE.BoxGeometry(1,1,1),round=new THREE.CylinderGeometry(.5,.5,1,10),sphere=new THREE.IcosahedronGeometry(.5,1);
@@ -36,6 +36,25 @@ export function renderCivicFabric(THREE,scene,civic,facades,surfaces){
   if(q.kind==='square'){part(round,metal,q.x,.65,q.z,q.r*.7,.8,q.r*.7);part(round,stone,q.x,1.3,q.z,q.r*.2,1.2,q.r*.2);}
  }
  for(let i=0;i<civic.trees.length;i++){const t=civic.trees[i];part(round,trunk,t.x,t.h*.29,t.z,.55,t.h*.58,.55);part(sphere,leaf[i%3],t.x,t.h*.72,t.z,t.r*1.85,t.h*.75,t.r*1.85);}
+ // Buses and cars on alternating lanes, pedestrian crossings and stop poles.
+ const paint=[mat('#ffad12'),mat('#e64138'),mat('#1684ed'),mat('#ffffff')],windowMat=mat('#10315c');
+ let segment=0;
+ for(const r of civic.roads){
+  const [x,z]=r.a,dx=r.b[0]-x,dz=r.b[1]-z,len=Math.hypot(dx,dz);
+  if(len<3.6||r.width<3||segment++%9!==0)continue;
+  const angle=Math.atan2(dx,dz),lane=(segment%2?1:-1)*r.width*.22;
+  const place=(g,m,u,v,y,w,h,d)=>part(g,m,x+(dx*u+dz*v)/len,y,z+(dz*u-dx*v)/len,w,h,d,angle);
+  const bus=segment%5===0,size=bus?3.5:2.5;
+  place(box,paint[segment%4],len*.53,lane,.86,1.45,1.18,size);
+  place(box,windowMat,len*.53,lane,1.47,1.36,.64,size*.78);
+  place(box,roof,len*.53,lane,1.85,1.42,.14,size*.8);
+  if(bus){
+   for(let j=-2;j<=2;j++)place(box,roof,.2,j*r.width*.16,.31,r.width*.09,.08,1.7);
+   place(round,metal,len*.7,r.width*.56,1.8,.25,3.6,.25);
+   place(box,paint[2],len*.7,r.width*.56,3.4,1.3,1,.3);
+  }
+
+ }
  // Sparse amber road markers on arterial centerlines: no new real light objects.
  // These are flush road markings, not poles or obstacles within traffic lanes.
  for(let i=0;i<civic.roads.length;i+=9){const r=civic.roads[i];if(r.kind!=='arterial')continue;const x=(r.a[0]+r.b[0])/2,z=(r.a[1]+r.b[1])/2;part(round,lit,x,.24,z,.38,.1,.38);}

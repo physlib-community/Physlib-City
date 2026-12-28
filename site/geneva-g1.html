@@ -35,6 +35,7 @@
           <select id="jumpDistrict" aria-label="Jump to a district" title="Jump to a district">
             <option value="">Districts</option>
           </select>
+          <button id="openPlanning" aria-controls="apiPlanning">API maps</button>
           <button id="oblique" aria-pressed="true">City · 3D</button
           ><button id="plan" aria-pressed="false">Navigation map</button
           ><button id="labels" aria-pressed="true">Labels</button
@@ -195,6 +196,7 @@
             <div class="sidebar-content">
               <section id="sourceControls">
                 <h2>Physics explorer</h2>
+                <p><a href="api/v1/summary.json">City metrics</a> · <a href="https://github.com/Sudo-RR/Physlib-knowledge-graph/blob/HEAD/docs/DATA-API.md">JSON API and MCP setup</a></p>
                 <label for="subject">Physics subject</label
                 ><select id="subject"></select
                 ><label for="searchSource">Find a complex or module</label

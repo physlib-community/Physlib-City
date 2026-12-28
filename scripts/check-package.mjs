@@ -45,3 +45,14 @@ for (const [file, original] of [
 ])
   assert.deepEqual(await read('assets/' + file), await readFile(original), file);
 console.log('Verified packaged links, hashed assets, fonts and licences for ' + repo);
+
+const api = JSON.parse(await read('api/v1/snapshot.json'));
+assert.equal(api.version, 1);
+assert.equal(api.source.revision, JSON.parse(await read('data/graph.json')).source.revision);
+for (const key of ['summary','complexes','maps','modules','districts']) {
+  const published = JSON.parse(await read('api/v1/'+key+'.json'));
+  assert.deepEqual(published.source, api.source);
+  assert.deepEqual(published[key], api[key]);
+}
+assert.equal(api.summary.visibleComplexes, api.districts.reduce((n,d)=>n+d.complexes,0));
+assert.equal(api.summary.explicitTodos, api.maps.reduce((n,m)=>n+m.todoCount,0));

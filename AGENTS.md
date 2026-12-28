@@ -23,7 +23,7 @@ The atomic-age design pass is tracked under #70 for visual review. Scope further
 For integration and release work read [community operations](docs/COMMUNITY.md). For independent graph exports, including aligned historical Frontier data, read [PhysRAG handover](docs/PHYSRAG-HANDOVER.md). Run PYTHON_BIN=python3 npm test to include backend guards.
 
 ## Approved UI
-Dusk-only full-detail oblique 3D, north-up navigation map, full-bleed workspace and resizable sidebar. Preserve camera controls and deep links, accessibility, motion pause/reduced-motion, source search, role signatures and scoped pipe hierarchy. No underground Mathlib or geographic labels. Keep rendering changes separate from data changes; do not revive historical UI. See Art specification for exact current visual parameters.
+Daylight full-detail oblique 3D, north-up navigation map, full-bleed workspace and resizable sidebar. Preserve camera controls and deep links, accessibility, motion pause/reduced-motion, source search, role signatures and scoped pipe hierarchy. No underground Mathlib or geographic labels. Keep rendering changes separate from data changes; do not revive historical UI. See Art specification for exact current visual parameters.
 
 ## Execution
 - Inspect the current head and relevant tests before editing. Prefer small modules/pure helpers; do not rewrite generated files or add dependencies without justification.

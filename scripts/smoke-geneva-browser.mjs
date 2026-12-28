@@ -169,7 +169,7 @@ try {
   assert.equal(initialFull.coarseInstances, 0);
   assert(initialFull.detailedInstances > 0);
   assert(initialFull.pixelRatio >= 2.8);
-  assert.equal(initialFull.lighting, 'dusk');
+  assert.equal(initialFull.lighting, 'daylight');
   assert.equal(initialFull.quality, 'high');
   assert.equal(JSON.parse(await page.locator('#three').getAttribute('data-camera-pose')).viewMode, 'oblique');
   assert(!(await page.locator('#citySidebar').isVisible()));
@@ -288,7 +288,7 @@ try {
   assert(canvasCoverage.viewportArea > 0.94);
   assert(canvasCoverage.header <= 40);
   metrics.workspace = canvasCoverage;
-  assert.equal(await page.locator('#three').getAttribute('data-terrain-style'), 'night-paving-flow');
+  assert.equal(await page.locator('#three').getAttribute('data-terrain-style'), 'daylight-river');
   assert.equal(await page.locator('#three').getAttribute('data-river-animated'), 'false');
   assert.equal(await page.locator('#three').getAttribute('data-river-time'), '0');
   const landingPose = JSON.parse(await page.locator('#three').getAttribute('data-camera-pose'));
@@ -299,7 +299,7 @@ try {
   );
   assert.equal(await page.locator('#three').getAttribute('data-city-label-font'), '14');
   assert(await page.locator('#quickSearch').isVisible());
-  await screenshot('01-dusk-overview.png');
+  await screenshot('01-daylight-overview.png');
   // Frame count alone can advance for a previously queued redraw while the
   // reset click is being delivered. Await the rendered target pose instead.
   async function resetAndWait() {
@@ -422,8 +422,8 @@ try {
   metrics.focus = await renderStats();
   assert.equal(metrics.focus.mode, 'full');
   assert.equal(metrics.focus.coarseInstances, 0);
-  assert.equal(metrics.focus.lighting, 'dusk');
-  await screenshot('02-dusk-focus.png');
+  assert.equal(metrics.focus.lighting, 'daylight');
+  await screenshot('02-daylight-focus.png');
   // Exercise positive and empty Mathlib cases using exact production source evidence.
   await page.locator('#searchSource').fill(utilityFixture.id);
   await page.locator('#sourceList button').filter({ hasText: utilityFixture.id }).first().click();
@@ -536,7 +536,7 @@ try {
         ),
     );
     assert(map);
-    await page.locator('#apiPlanning > summary').click();
+    await page.locator('#openPlanning').click();
     await page.locator('#apiQuery').fill(map.title);
     await page
       .locator('#apiMapList button')

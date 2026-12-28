@@ -95,3 +95,12 @@ try {
   if (error.code !== 'ENOENT') throw error;
 }
 console.log(`Staged city-only site at ${root}`);
+
+const {cityApi} = await import('./city-api.mjs');
+const api = cityApi(JSON.parse(await readFile(path.join(root,'data/geneva-production.json'),'utf8')));
+const destination = path.join(root,'api/v1');
+await mkdir(destination,{recursive:true});
+for (const key of ['summary','districts','complexes','modules','maps','snapshot']) {
+  const value = key === 'snapshot' ? api : {version:1, source:api.source, [key]:api[key]};
+  await writeFile(path.join(destination,key+'.json'), JSON.stringify(value));
+}
