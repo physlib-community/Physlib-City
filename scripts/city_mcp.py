@@ -12,7 +12,7 @@ from urllib.request import urlopen
 
 from mcp.server.fastmcp import FastMCP
 
-DEFAULT = "https://sudo-rr.github.io/Physlib-knowledge-graph/api/v1/snapshot.json"
+DEFAULT = "https://physlib-community.github.io/Physlib-City/api/v1/snapshot.json"
 server = FastMCP("Physlib City", instructions=(
     "Source snapshot only. Edges are module imports, roles are inferred and "
     "TODOs are explicit text markers. Citations do not establish proof status."

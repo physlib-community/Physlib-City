@@ -4,7 +4,7 @@ Read [community operations](COMMUNITY.md) for the current release process and [o
 
 ## Historical review baseline, 26 November 2026
 
-This is the review baseline for the independent PhysLib City prototype. Visual iteration is paused for collaborator feedback; no claim of upstream endorsement or partnership. [Open city](https://sudo-rr.github.io/Physlib-knowledge-graph/) · [Architecture](ARCHITECTURE.md) · [Development](DEVELOPMENT.md) · [Backlog](BACKLOG.md).
+This is the review baseline for the independent PhysLib City prototype. Visual iteration is paused for collaborator feedback; no claim of upstream endorsement or partnership. [Open city](https://physlib-community.github.io/Physlib-City/) · [Architecture](ARCHITECTURE.md) · [Development](DEVELOPMENT.md) · [Backlog](BACKLOG.md).
 
 ## Verified review release
 
