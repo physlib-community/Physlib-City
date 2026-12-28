@@ -3,6 +3,7 @@ on:
   push:
     branches: [master, main]
     paths:
+      - 'scripts/install-ci-elan.sh'
       - 'scripts/elaborated-pilot.mjs'
       - 'scripts/run-elaborated-pilot.mjs'
       - 'scripts/native-lean-metadata.lean'
@@ -51,8 +52,7 @@ jobs:
       - name: Install matching Lean
         working-directory: .pilot-physlib
         run: |
-          set -o pipefail
-          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- --default-toolchain none -y
+          bash "$GITHUB_WORKSPACE/scripts/install-ci-elan.sh"
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/lean" --version
       - name: Restore Mathlib cache

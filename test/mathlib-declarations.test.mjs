@@ -106,7 +106,12 @@ test('Lean extractor records real theorem proof references and generated constan
   const privateSource=path.join(directory,'Mathlib','Private.lean'),emptySource=path.join(directory,'Mathlib','Empty.lean');
   await writeFile(privateSource,'module\nprivate def secret : Nat := 9\n');
   await writeFile(emptySource,'import Mathlib.Probe\n');
+  // Lean.findSysroot invokes lean by name. Keep that lookup on the same
+  // toolchain even when LEAN_BIN points outside the user's PATH.
   const env={...process.env,LEAN_PATH:directory};
+  if(path.isAbsolute(process.env.LEAN_BIN)){
+    env.PATH=path.dirname(process.env.LEAN_BIN)+path.delimiter+(process.env.PATH||'');
+  }
   for(const file of [privateSource,emptySource])execFileSync(process.env.LEAN_BIN,['-o',file.replace('.lean','.olean'),file],{cwd:directory,env,stdio:'pipe'});
   const list=path.join(directory,'modules.txt'),out=path.join(directory,'out.ndjson');
   await writeFile(list,'Mathlib.Probe\nMathlib.Private\nMathlib.Empty');
