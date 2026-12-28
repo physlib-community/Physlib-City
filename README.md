@@ -1,6 +1,6 @@
 # Physlib City
 
-**[Explore the live city](https://sudo-rr.github.io/Physlib-knowledge-graph/)** · [Current release and handover](docs/HANDOVER.md) · [Issues](https://github.com/Sudo-RR/Physlib-knowledge-graph/issues) · [Builds](https://github.com/Sudo-RR/Physlib-knowledge-graph/actions)
+**[Explore the live city](https://physlib-community.github.io/Physlib-City/)** · [Current release and handover](docs/HANDOVER.md) · [Issues](https://github.com/Sudo-RR/Physlib-knowledge-graph/issues) · [Builds](https://github.com/Sudo-RR/Physlib-knowledge-graph/actions)
 
 An independent, source-linked visualisation and contributor interface for [PhysLib](https://github.com/leanprover-community/physlib). Explore formalised physics as a Geneva-inspired city: districts represent physics subjects, complexes group related source modules, buildings represent inferred mathematical roles, and connections represent recorded dependencies. The city is a read-only companion to the existing upstream project, not an official replacement or proof certification system.
 

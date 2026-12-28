@@ -1,11 +1,11 @@
 # Physlib City data
 
-[Public summary](https://sudo-rr.github.io/Physlib-knowledge-graph/api/v1/summary.json) · [Full snapshot](https://sudo-rr.github.io/Physlib-knowledge-graph/api/v1/snapshot.json)
+[Public summary](https://physlib-community.github.io/Physlib-City/api/v1/summary.json) · [Full snapshot](https://physlib-community.github.io/Physlib-City/api/v1/snapshot.json)
 
 ## HTTP
 
 Read-only GET requests need no key. Append a filename below to
-`https://sudo-rr.github.io/Physlib-knowledge-graph/api/v1/`.
+`https://physlib-community.github.io/Physlib-City/api/v1/`.
 Each response has version 1, source metadata and the named field. Pages publishes these static files alongside City on every successful refresh. For joins use one snapshot or compare source revisions and generation timestamps.
 
 | File | Contents |
@@ -28,7 +28,7 @@ Run the read-only stdio server locally from a checkout with uv. It loads one pub
   "mcpServers": {
     "physlib-city": {
       "command": "uv",
-      "args": ["run", "/absolute/path/to/Physlib-knowledge-graph/scripts/city_mcp.py"]
+      "args": ["run", "/absolute/path/to/Physlib-City/scripts/city_mcp.py"]
     }
   }
 }

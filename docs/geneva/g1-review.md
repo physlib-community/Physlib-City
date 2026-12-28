@@ -1,6 +1,6 @@
 # G1 review preview
 
-Review URL: https://sudo-rr.github.io/Physlib-knowledge-graph/geneva-g1.html
+Review URL: https://physlib-community.github.io/Physlib-City/geneva-g1.html
 
 The authored normalized geometry forms a single connected water polygon and three land faces using shared shoreline vertices. A substantial lake occupies the northeast; the Rhône outlet heads west and the Arve joins at La Jonction. Six preliminary bridge anchors, four protected green areas, and neutral terrain are rendered. Both north-up SVG and optional Three.js oblique views use the same geometry. No buildings, streets or semantic graph edges are included. The current production City v2 remains unchanged except for a preview link.
 
