@@ -9,7 +9,7 @@ Use the checked-out repository and its default branch. Packaging takes the desti
 4. [Backlog](docs/BACKLOG.md) and the issue for your task.
 5. The relevant governing spec: [Art](docs/ART-ROADMAP.md), [Integration](docs/INTEGRATION-ROADMAP.md), [K0–K7](docs/KNOWLEDGE-BASE.md).
 
-Current visual milestone is paused for collaborator review. Do not start additional art changes without a defined issue. Next integration task is K0 #85, then K1 #86; initiative schema #71 may proceed in alignment. Preserve the approved city while building integration. Older notes under docs/geneva are dated records, not competing instructions.
+The atomic-age design pass is tracked under #70 for visual review. Scope further art changes to a defined issue. Next integration task is K0 #85, then K1 #86; initiative schema #71 may proceed in alignment. Preserve the approved city while building integration. Older notes under docs/geneva are dated records, not competing instructions.
 
 ## Source of truth and boundaries
 - `site/geneva-g1.js` and `site/geneva-g1.html` are current UI; `scripts/build-geneva-production.mjs` creates the manifest. `site/city-v2-model.js` is still a live model dependency despite its name. See Architecture before removing any legacy file.

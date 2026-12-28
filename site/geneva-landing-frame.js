@@ -16,4 +16,4 @@ export function fitSkyline(rows,aspect,yaw=.65,pitch=Math.PI*.19){
 }
 
 // Initial exploration deliberately crops peripheral scenery; Overview restores full fit.
-export function landingZoom(aspect){return aspect<.85?1.38:aspect<1.25?1.28:1.20;}
+export function landingZoom(aspect){return aspect<.85?1.47:aspect<1.25?1.34:1.26;}

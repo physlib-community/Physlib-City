@@ -20,11 +20,11 @@ export function nightPaving(kind='land'){
  ${noise}
  void main(){vec2 p=vWorld.xz;float fine=grain(p*1.7),broad=grain(p*.065),tile=0.0;
  if(uKind<.5){vec2 a=abs(fract(p/vec2(7.0,4.0))-.5);tile=smoothstep(.46,.49,max(a.x,a.y));}
- vec3 base=uKind>1.5?vec3(.016,.025,.036):uKind>.5?vec3(.022,.032,.044):vec3(.042,.055,.070);
+ vec3 base=uKind>1.5?vec3(.004,.009,.019):uKind>.5?vec3(.012,.024,.051):vec3(.035,.066,.116);
  vec3 color=base*(.90+.20*broad+.10*fine-.18*tile);
  // Broad wet-surface sheen, not specular reflections of individual objects.
  float sheen=pow(max(0.0,grain(p*vec2(.035,.12))-.27),2.0);
- color+=vec3(.016,.025,.036)*sheen;
+ color+=vec3(.005,.012,.024)*sheen;
  gl_FragColor=vec4(color,1.0);
  #include <colorspace_fragment>
  }`});
@@ -50,7 +50,7 @@ export function riverMaterial(overlay=false){
  float teal=grain(vec2(q.x*.032,q.y*.09));
  // Broken vertical streaks of reflected city light; explicitly stylised.
  float glint=pow(grain(vec2(p.x*.095,p.y*.018-t*.045)),5.0)*(.35+.65*fleck);
- vec3 base=mix(vec3(.008,.031,.056),vec3(.021,.095,.122),.35+.45*swells);
+ vec3 base=mix(vec3(.008,.036,.128),vec3(.014,.156,.30),.35+.45*swells);
  base+=vec3(.035,.13,.18)*fleck+mix(vec3(.04,.16,.22),vec3(.30,.15,.045),teal)*glint;
  vec3 color=mix(base,vec3(.055,.19,.25)*(.55+.45*ripple)+vec3(.20,.095,.028)*glint, uOverlay);
  gl_FragColor=vec4(color,mix(1.0,.18+.26*fleck,uOverlay));

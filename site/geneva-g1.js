@@ -1,5 +1,7 @@
+import { expoKit } from './geneva-expo.js';
 import { installPointerControls } from './geneva-pointer.js';
-import { makeCityLabel, labelWorldSize } from './geneva-city-labels.js';
+import { anchorShift } from './geneva-navigation.js';
+import { reservePlate, makeCityLabel, labelWorldSize } from './geneva-city-labels.js';
 import * as THREE from 'three';
 import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
@@ -90,7 +92,6 @@ let selectedId = null,
 const siteById = new Map((layout?.sites || []).map((t) => [t.id, t])),
   buildingById = new Map([...(layout?.buildings || []), ...(layout?.stations || [])].map((t) => [t.id, t]));
 const semanticMeshes = [],
-  subjectSprites = [],
   mapParts = [],
   lodMeshes = [];
 const complexById = new Map((model?.complexes || []).map((c) => [c.id, c]));
@@ -487,7 +488,8 @@ for (const [id, t] of tallest) {
   evidenceDots.push({ id, area: t.area, dot });
 }
 evidenceLayer.style.display = 'none';
-const labelGroup = el('g', { 'font-family': 'system-ui, sans-serif' }, svg);
+const mapLabels = [];
+const labelGroup = el('g', { 'font-family': 'Geist, system-ui, sans-serif', 'pointer-events': 'none' }, svg);
 function label(x, y, txt, sub = '', water = false) {
   const g = el('g', { transform: 'translate(' + x + ' ' + y + ')' }, labelGroup);
   const t = el(
@@ -504,6 +506,7 @@ function label(x, y, txt, sub = '', water = false) {
     g,
   );
   t.textContent = txt;
+  mapLabels.push({ t, x, z: y, library: true });
   if (sub) {
     const s = el(
       'text',
@@ -539,6 +542,7 @@ for (const b of layout?.boroughs || []) {
     labelGroup,
   );
   t.textContent = b.area.replace(/([a-z])([A-Z])/g, '$1 $2');
+  mapLabels.push({ t, x: b.x, z: b.z, area: b.area });
   mapParts.push({ element: t, area: b.area });
 }
 el(
@@ -577,7 +581,32 @@ let scene,
   selection3d,
   started = 0;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// A short, interruptible move keeps adjacent districts in context. The
+// renderer already coalesces camera updates while its GPU fence is busy.
+let flight = 0;
+function interruptFlight() {
+  if (flight) cancelAnimationFrame(flight);
+  flight = 0;
+}
+function travelTo(x, z, scale) {
+  interruptFlight();
+  const from = { x: focusX, z: focusZ, scale: zoom };
+  const start = performance.now();
+  function step(now) {
+    const u = motionPaused || reducedMotion.matches || viewMode === 'plan'
+      ? 1 : clamp((now - start) / 360, 0, 1);
+    const t = u * u * (3 - 2 * u);
+    focusX = from.x + (x - from.x) * t;
+    focusZ = from.z + (z - from.z) * t;
+    zoom = from.scale + (scale - from.scale) * t;
+    updatePlanCamera();
+    invalidate();
+    flight = u < 1 ? requestAnimationFrame(step) : 0;
+  }
+  step(start);
+}
 function pan(dx, dz) {
+  interruptFlight();
   const x = clamp(focusX + dx, -600, 600),
     z = clamp(focusZ + dz, -500, 500);
   if (x === focusX && z === focusZ) return;
@@ -586,14 +615,26 @@ function pan(dx, dz) {
   updatePlanCamera();
   invalidate();
 }
-function changeZoom(factor) {
+function changeZoom(factor, clientX, clientY) {
+  interruptFlight();
   const next = clamp(zoom * factor, 0.75, 9);
   if (next === zoom) return;
+  if (Number.isFinite(clientX) && Number.isFinite(clientY)) {
+    const city = viewMode === 'oblique';
+    const rect = (city ? renderer.domElement : svg).getBoundingClientRect();
+    const units = city ? (camera.top - camera.bottom) / rect.height :
+      Math.max(1060 / rect.width, 860 / rect.height);
+    const delta = anchorShift(clientX - rect.left - rect.width / 2,
+      clientY - rect.top - rect.height / 2, units, zoom, next, yaw, city);
+    focusX = clamp(focusX + delta.x, -600, 600);
+    focusZ = clamp(focusZ + delta.z, -500, 500);
+  }
   zoom = next;
   updatePlanCamera();
   invalidate();
 }
 function turn(angle) {
+  interruptFlight();
   if (viewMode !== 'oblique' || !angle) return;
   yaw = normalizeYaw(yaw + angle);
   invalidate();
@@ -605,7 +646,34 @@ function navigate(keys, dt) {
   if (d.rotation) turn(d.rotation);
   if (d.factor !== 1) changeZoom(d.factor);
 }
+const mapMeasure = document.createElement('canvas').getContext('2d');
+let planFrame;
+function placeMapLabels() {
+  if (viewMode !== 'plan' || !labels || $('map').hidden) return;
+  const rect = svg.getBoundingClientRect();
+  const ppu = Math.min(rect.width / 1060, rect.height / 860) * zoom;
+  if (!ppu) return;
+  const plates = [], top = controls.offsetHeight + 16, bottom = selectionBar.offsetHeight + 16;
+  const measure = mapMeasure;
+  for (const {t, x, z, library, area} of mapLabels) {
+    if (area && filter !== 'all' && filter !== area) continue;
+    const px = library ? 16 : 12;
+    measure.font = '700 ' + px + 'px Geist, system-ui, sans-serif';
+    const visible = reservePlate(plates, rect.width / 2 + (x - 500 - focusX) * ppu,
+      rect.height / 2 + (z - 400 - focusZ) * ppu, measure.measureText(t.textContent).width,
+      px + 2, rect.width, rect.height, top, bottom);
+    t.style.visibility = visible ? 'visible' : 'hidden';
+    t.setAttribute('font-size', px / ppu);
+    t.setAttribute('stroke-width', 3 / ppu);
+    t.setAttribute('dominant-baseline', 'central');
+  }
+}
+function queueMapLabels() {
+  if (planFrame || viewMode !== 'plan') return;
+  planFrame = requestAnimationFrame(() => { planFrame = 0; placeMapLabels(); });
+}
 function updatePlanCamera() {
+  queueMapLabels();
   const w = 1060 / zoom,
     h = 860 / zoom;
   svg.setAttribute('viewBox', `${500 + focusX - w / 2} ${400 + focusZ - h / 2} ${w} ${h}`);
@@ -702,6 +770,7 @@ function updateSelection() {
   invalidate();
 }
 function clearSelection() {
+  interruptFlight();
   selectedId = selectedBuilding = selectedDeclaration = null;
   sourceUI?.clearDeclaration();
   sourceUI?.clear();
@@ -722,6 +791,7 @@ function focusSelection() {
   }
 }
 function resetCamera() {
+  interruptFlight();
   focusX = focusZ = 0;
   zoom = 1;
   if (viewMode === 'oblique') {
@@ -739,6 +809,7 @@ function enterFromMap(id, building) {
   mode('oblique');
 }
 function enterMapPoint(e) {
+  interruptFlight();
   if (e.target.closest?.('[data-map-building]')) return;
   const matrix = svg.getScreenCTM();
   if (!matrix) return;
@@ -760,7 +831,7 @@ svg.addEventListener(
   'wheel',
   (e) => {
     e.preventDefault();
-    changeZoom(Math.exp(-e.deltaY * 0.001));
+    changeZoom(Math.exp(-e.deltaY * (e.deltaMode === 1 ? .016 : .001)), e.clientX, e.clientY);
   },
   { passive: false },
 );
@@ -839,9 +910,9 @@ function init3D() {
   massGroup = new THREE.Group();
   scene.add(massGroup);
   const facade = makeArchitecturalFacades(THREE),
-    ivory = material('#e8e8e8'),
-    metal = material('#909090', 0.35),
-    glass = material('#687f76', 0.28),
+    ivory = material('#f6f7f9'),
+    metal = material('#99c5ef', 0.35),
+    glass = material('#1f4da3', 0.28),
     glow = new THREE.MeshStandardMaterial({ color: '#ffb879', emissive: '#ff6a00', emissiveIntensity: 0.7 });
   const boxGeo = new THREE.BoxGeometry(1, 1, 1),
     cylinderGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 24),
@@ -892,6 +963,9 @@ function init3D() {
     batch.matrices.push(dummy.matrix.clone());
     batch.ids.push(t.id ? { id: t.id, complexId: t.complexId } : null);
   }
+  const dress = expoKit(THREE, part, {
+    box: boxGeo, drum: cylinderGeo, needle: coneGeo, ivory, glass, metal, glow,
+  });
   for (const t of towers) {
     const { w, d, h, style } = t,
       fac = tintedFacade(t);
@@ -906,16 +980,7 @@ function init3D() {
       2,
       d * 1.08,
     );
-    if (t.role === 'provisional') {
-      part(t, boxGeo, fac, 0, h * 0.5, 0, w * 0.78, h * 0.96, d * 0.78);
-      for (const x of [-0.46, 0.46])
-        for (const z of [-0.46, 0.46]) part(t, boxGeo, metal, x * w, h * 0.5, z * d, w * 0.055, h, d * 0.055);
-      for (let y = 3; y < h; y += Math.max(4, h / 5)) {
-        part(t, boxGeo, glow, 0, y, 0, w, 0.19, d);
-        part(t, boxGeo, fac, 0, y + 0.13, 0, w * 0.79, 0.16, d * 0.79);
-      }
-      continue;
-    }
+    if (dress(t, fac)) continue;
     const imported = synthKit[synthModel(t)];
     if (imported) {
       part(t, imported, fac, 0, h * 0.5 + 1, 0, w, h, d);
@@ -923,12 +988,7 @@ function init3D() {
         part(t, boxGeo, beacon(districtColor(t.area) || t.color), 0, h + 1.1, 0, w * 0.22, 0.35, d * 0.22);
       continue;
     }
-    if (style === 2) {
-      part(t, cylinderGeo, fac, 0, h * 0.48, 0, w, h * 0.92, d);
-      part(t, cylinderGeo, ivory, 0, h * 0.79, 0, w * 1.12, 1.1, d * 1.12);
-      part(t, cylinderGeo, glass, 0, h * 0.98, 0, w * 0.83, h * 0.12, d * 0.83);
-      part(t, coneGeo, metal, 0, h * 1.13, 0, w * 0.38, h * 0.18, d * 0.38);
-    } else if (style === 3) {
+    if (style === 3) {
       part(t, boxGeo, fac, 0, h * 0.36, 0, w, h * 0.7, d);
       part(t, boxGeo, fac, 0, h * 0.79, 0, w * 0.64, h * 0.48, d * 0.64);
       part(t, boxGeo, ivory, 0, h * 0.55, 0, w * 1.07, 1.15, d * 1.07);
@@ -1117,18 +1177,18 @@ function init3D() {
   }
   started = performance.now();
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) massGroup.scale.y = 0.02;
+  const plates3D = [];
   function sprite(text, sub, x, z) {
     const o = makeCityLabel(THREE, text, sub);
     o.position.copy(world(x, z, 112));
-    scene.add(o);
+    plates3D.push(o);
     return o;
   }
   for (const s of p.sectors) sprite(s.id, '', ...s.label);
-  for (const b of layout?.boroughs || []) {
+  for (const b of [...(layout?.boroughs || [])].sort((a,b) => b.count - a.count)) {
     const o = sprite(b.area.replace(/([a-z])([A-Z])/g, '$1 $2'), '', b.x, b.z);
     o.position.y = 92;
     o.userData.area = b.area;
-    subjectSprites.push(o);
   }
   camera = new THREE.OrthographicCamera(-650, 650, 550, -550, 1, 6000);
   renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -1185,6 +1245,9 @@ function init3D() {
     host.dataset.districtLights = String(districtLights.rows.length);
     host.dataset.districtVisible = String(districtLights.rows.length);
   }
+  // Draw plates last on the overlay, above the pipes even on paused frames.
+  const labelScene = beamRenderer && (districtLights || riverOverlay) ? beamScene : scene;
+  for (const plate of plates3D) labelScene.add(plate);
   host.dataset.terrainStyle = 'night-paving-flow';
   host.dataset.riverAnimated = 'false';
   host.dataset.riverTime = '0';
@@ -1344,13 +1407,19 @@ function init3D() {
         camera.lookAt(focusX, 0, focusZ);
         camera.zoom = zoom;
         camera.updateProjectionMatrix();
+        camera.updateMatrixWorld();
+        const plates = [], point = new THREE.Vector3();
         const labelPPU = (host.clientHeight * camera.zoom) / (camera.top - camera.bottom);
-        for (const o of scene.children)
-          if (o.userData.isLabel) {
+        for (const o of plates3D) {
             o.visible = labels && (!o.userData.area || filter === 'all' || filter === o.userData.area);
             const [w, h] = o.userData.labelPixels,
               sz = labelWorldSize(w, h, labelPPU, zoom);
             o.scale.set(sz.width, sz.height, 1);
+            if (!o.visible) continue;
+            point.copy(o.position).project(camera);
+            o.visible = reservePlate(plates, (point.x + 1) * host.clientWidth / 2,
+              (1 - point.y) * host.clientHeight / 2, sz.width * labelPPU, sz.height * labelPPU,
+              host.clientWidth, host.clientHeight, controls.offsetHeight + 16, selectionBar.offsetHeight + 16);
           }
         host.dataset.cityLabelStyle = 'screen-scaled-high-contrast';
         host.dataset.cityLabelFont = String(zoom >= 2.4 ? 16 : 14);
@@ -1473,7 +1542,7 @@ function init3D() {
     'wheel',
     (e) => {
       e.preventDefault();
-      changeZoom(Math.exp(-e.deltaY * 0.001));
+      changeZoom(Math.exp(-e.deltaY * (e.deltaMode === 1 ? .016 : .001)), e.clientX, e.clientY);
     },
     { passive: false },
   );
@@ -1500,6 +1569,7 @@ function init3D() {
   });
 }
 function mode(next) {
+  if (next !== viewMode) interruptFlight();
   if (next !== 'plan' && next !== 'oblique') return;
   invalidate();
   viewMode = next;
@@ -1549,6 +1619,7 @@ function mode(next) {
       }
     } catch (e) {
       viewMode = 'plan';
+      queueMapLabels();
       $('turnLeft').hidden = $('turnRight').hidden = true;
       $('three').hidden = true;
       $('map').hidden = false;
@@ -1565,6 +1636,7 @@ $('plan').onclick = () => mode('plan');
 $('oblique').onclick = () => mode('oblique');
 $('labels').onclick = () => {
   labels = !labels;
+  queueMapLabels();
   labelGroup.style.display = labels ? '' : 'none';
   $('labels').setAttribute('aria-pressed', String(labels));
   drawRoleMarkers();
@@ -1572,6 +1644,7 @@ $('labels').onclick = () => {
 };
 function selectComplex(id, building = null, focus = false, declaration = null) {
   if (!production) return;
+  interruptFlight();
   if (!siteById.has(id)) {
     if (complexById.get(id)?.area === excludedArea) {
       sourceUI?.inspect(id, null);
@@ -1597,11 +1670,7 @@ function selectComplex(id, building = null, focus = false, declaration = null) {
   if (url.href !== location.href) history.replaceState(null, '', url);
   if (focus) {
     const t = buildingById.get(building) || siteById.get(id);
-    focusX = t.x - 500;
-    focusZ = t.z - 400;
-    zoom = building ? 6 : 4;
-    updatePlanCamera();
-    invalidate();
+    travelTo(t.x - 500, t.z - 400, building ? 6 : 4);
   }
   drawDependencies();
 }
@@ -2066,6 +2135,7 @@ function updateEvidence() {
   invalidate();
 }
 function setFilter(value) {
+  queueMapLabels();
   filter = value;
   if (districtLights) {
     const idx = districtAreas.indexOf(value);
@@ -2144,9 +2214,9 @@ function setDusk() {
   invalidate();
   if (!scene) return;
   scene.background.set('#152330');
-  hemi.intensity = 0.42;
-  sun.intensity = 0.65;
-  scene.environmentIntensity = 0.24;
+  hemi.intensity = 0.95;
+  sun.intensity = 1.32;
+  scene.environmentIntensity = 0.45;
   for (const m of massGroup.children.map((o) => o.material).filter((m) => m?.emissiveMap))
     m.emissiveIntensity = 0.65;
   renderer.toneMappingExposure = 1.15;
@@ -2156,6 +2226,7 @@ const stage = document.querySelector('.stage'),
   controls = document.querySelector('.controls'),
   selectionBar = document.querySelector('.selection-bar');
 function fitHud() {
+  queueMapLabels();
   stage.style.setProperty(
     '--hud-top',
     Math.ceil(controls.getBoundingClientRect().bottom - stage.getBoundingClientRect().top + 8) + 'px',
@@ -2166,6 +2237,7 @@ function fitHud() {
   );
 }
 const hudObserver = new ResizeObserver(fitHud);
+hudObserver.observe(stage);
 hudObserver.observe(controls);
 hudObserver.observe(selectionBar);
 fitHud();
@@ -2174,13 +2246,50 @@ drawDependencies();
 for (const area of [...new Set((layout?.boroughs || []).map((b) => b.area))].sort()) {
   const color = districtColor(area);
   if (!color) continue;
-  const row = document.createElement('span'),
+  const row = document.createElement('button'),
     swatch = document.createElement('i');
   swatch.style.background = color;
   row.dataset.district = area;
   row.append(swatch, document.createTextNode(area.replace(/([a-z])([A-Z])/g, '$1 $2')));
   $('districtKey').append(row);
   $('mapDistrictLegend').append(row.cloneNode(true));
+}
+// Each library has its own boroughs. The menu distinguishes repeated names.
+const destinations = [...(layout?.boroughs || [])].sort((a,b) => a.area.localeCompare(b.area));
+const jump = $('jumpDistrict');
+jump.hidden = !destinations.length;
+for (const [index, b] of destinations.entries()) {
+  jump.add(new Option(b.area.replace(/([a-z])([A-Z])/g, '$1 $2') + ' · ' + b.library, String(index)));
+}
+function visitDistrict(b) {
+  if (!b) return;
+  if (selectedId) clearSelection();
+  if (innerWidth <= 850) toggleSidebar(false);
+  if (filter !== 'all' && filter !== b.area) sourceUI.filter('all');
+  const rows = towers.filter(t => t.area === b.area && t.library === b.library);
+  if (!rows.length) return;
+  const city = viewMode === 'oblique';
+  const host = city ? $('three') : svg;
+  const rect = host.getBoundingClientRect();
+  const fit = fitSkyline(rows, rect.width / rect.height, city ? yaw : 0, city ? Math.PI*.19 : Math.PI/2);
+  const half = city ? camera.top : Math.max(430, 530 * rect.height / rect.width);
+  travelTo(fit.x, fit.z, clamp(half / fit.half, 1, 5));
+}
+jump.onchange = () => {
+  if (jump.value !== '') visitDistrict(destinations[Number(jump.value)]);
+  jump.value = '';
+  jump.blur();
+};
+for (const key of ['districtKey', 'mapDistrictLegend']) {
+  $(key).onclick = e => {
+    const button = e.target.closest('[data-district]');
+    if (!button) return;
+    const distance = b => Math.hypot(b.x - 500 - focusX, b.z - 400 - focusZ);
+    visitDistrict(destinations.filter(b => b.area === button.dataset.district)
+      .sort((a,b) => distance(a)-distance(b))[0]);
+    $(key).closest('details').open = false;
+    $('semanticKey').open = false;
+  };
 }
 $('togglePipes').onclick = () => {
   if (channel === 'off') {
@@ -2330,13 +2439,22 @@ if (production) {
     quick.value = sourceSearch.value;
   });
   quick.addEventListener('keydown', (e) => {
+    if (e.isComposing) return;
     if (e.key === 'Enter') {
       e.preventDefault();
       toggleSidebar(true);
-      const first = $('sourceList').querySelector('button');
-      (first || sourceSearch).focus();
+      const results = [...$('sourceList').querySelectorAll('button')];
+      const query = quick.value.trim().toLowerCase();
+      const first = results.find(b => b.textContent.toLowerCase() === query) || results[0];
+      if (first && quick.value.trim()) {
+        first.click();
+        quick.blur();
+        if (innerWidth <= 850) toggleSidebar(false);
+      } else (first || sourceSearch).focus();
     } else if (e.key === 'Escape') {
+      e.stopPropagation();
       quick.blur();
+      toggleSidebar(false);
     }
   });
   $('evidenceMode').onchange = () => {

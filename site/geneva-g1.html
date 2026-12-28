@@ -28,10 +28,14 @@
             id="quickSearch"
             type="search"
             aria-label="Find a mathematical complex or module"
-            placeholder="Find mathematics… (/)"
+            placeholder="Search mathematics (/)"
             autocomplete="off"
             disabled
-          /><button id="oblique" aria-pressed="true">City · 3D</button
+          />
+          <select id="jumpDistrict" aria-label="Jump to a district" title="Jump to a district">
+            <option value="">Districts</option>
+          </select>
+          <button id="oblique" aria-pressed="true">City · 3D</button
           ><button id="plan" aria-pressed="false">Navigation map</button
           ><button id="labels" aria-pressed="true">Labels</button
           ><button id="togglePipes" aria-pressed="true">Pipes on</button
@@ -48,7 +52,7 @@
           <details id="mapDistrictKey" hidden>
             <summary>Physics boroughs</summary>
             <div id="mapDistrictLegend"></div>
-            <small>Colour follows occupied parcels. Click a roof to enter the city.</small>
+            <small>Choose a district to centre the map. Select a roof to enter the city.</small>
           </details>
           <div id="three"></div>
           <div id="beamOverlay" aria-hidden="true" hidden></div>
@@ -156,7 +160,7 @@
               inferred roles, not proof status.</small
             >
             <details id="districtLegend">
-              <summary>Physics district colours</summary>
+              <summary>Jump to a physics district</summary>
               <div id="districtKey"></div>
               <small>Colour identifies subject, not proof or review status.</small>
             </details>

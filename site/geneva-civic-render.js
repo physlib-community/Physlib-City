@@ -4,8 +4,8 @@ import {nightPaving,roadJunctions} from './geneva-night-terrain.js';
 export function renderCivicFabric(THREE,scene,civic,facades,surfaces){
  const group=new THREE.Group();group.name='decorative civic infrastructure';scene.add(group);
  const mat=(c,r=.8)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
- const asphalt=nightPaving('asphalt'),curb=mat('#4d5c66'),mark=new THREE.MeshStandardMaterial({color:'#9eabb0',emissive:'#63777d',emissiveIntensity:.42}),roof=mat('#aeb7bd'),stone=mat('#53636d'),garden=mat('#2f493e'),trunk=mat('#655e55'),leaf=[mat('#46624e'),mat('#607c61'),mat('#779077')],metal=mat('#78838b',.45);
- const edge=new THREE.MeshStandardMaterial({color:'#a0a9a8',emissive:'#d6a56a',emissiveIntensity:.48,roughness:.7});
+ const asphalt=nightPaving('asphalt'),curb=mat('#7496b7'),mark=new THREE.MeshStandardMaterial({color:'#9eabb0',emissive:'#63777d',emissiveIntensity:.42}),roof=mat('#e9edf2'),stone=mat('#1f4da3'),garden=mat('#2f493e'),trunk=mat('#655e55'),leaf=[mat('#46624e'),mat('#607c61'),mat('#779077')],metal=mat('#78838b',.45);
+ const edge=new THREE.MeshStandardMaterial({color:'#a0a9a8',emissive:'#99c5ef',emissiveIntensity:.48,roughness:.7});
  const lit=new THREE.MeshStandardMaterial({color:'#ffb879',emissive:'#ff6a00',emissiveIntensity:.8});
  const box=new THREE.BoxGeometry(1,1,1),round=new THREE.CylinderGeometry(.5,.5,1,10),sphere=new THREE.IcosahedronGeometry(.5,1);
  const simpleRound=new THREE.CylinderGeometry(.5,.5,1,6),simpleSphere=new THREE.IcosahedronGeometry(.5,0),switchable=[];
@@ -26,8 +26,10 @@ export function renderCivicFabric(THREE,scene,civic,facades,surfaces){
  for(const {point:[x,z],width} of joints){part(round,curb,x,.12,z,width+.7,.08,width+.7);part(round,asphalt,x,.18,z,width,.08,width);}
  for(const t of civic.infill){const {x,z,w,d,h,angle,style}=t;
   part(box,stone,x,.3,z,w*1.02,.6,d*1.02,angle);
-  part(box,facades[style],x,h*.5+.4,z,w,h,d,angle);
-  part(box,roof,x,h+.55,z,w*1.05,.38,d*1.05,angle);
+  const shell=style===2||style===4?round:box;
+  part(shell,facades[style],x,h*.5+.4,z,w,h,d,angle);
+  part(shell,edge,x,h*.72,z,w*1.04,.34,d*1.04,angle);
+  part(shell,roof,x,h+.55,z,w*1.05,.38,d*1.05,angle);
   if(style===1||style===3)part(box,metal,x,h+1,z,w*.34,.65,d*.35,angle);
  }
  for(const q of civic.plazas){part(round,q.kind==='garden'?garden:stone,q.x,.22,q.z,q.r*1.95,.22,q.r*1.95);

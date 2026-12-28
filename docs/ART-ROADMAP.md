@@ -1,9 +1,17 @@
 # PhysLib City — current art specification
 
-**Review baseline:** 2c12d5d, actual deployment 45820966954. See [Handover](HANDOVER.md). Visual work paused for collaborator review; no claim of human acceptance. [Art epic #64](https://github.com/Sudo-RR/Physlib-knowledge-graph/issues/64), [backlog](BACKLOG.md), independent of [integration](INTEGRATION-ROADMAP.md). This document supersedes earlier competing instructions; [prior detailed roadmap](https://github.com/Sudo-RR/Physlib-knowledge-graph/blob/2c12d5d21022a09fe9ff50e85195958e8adea569/docs/ART-ROADMAP.md) preserves design history and measurements.
+**Review baseline:** 2c12d5d, actual deployment 45820966954. See [Handover](HANDOVER.md). The A4 design pass reopens visual work for review under #70 with an atomic-age brief; no claim of human acceptance. [Art epic #64](https://github.com/Sudo-RR/Physlib-knowledge-graph/issues/64), [backlog](BACKLOG.md), independent of [integration](INTEGRATION-ROADMAP.md). This document supersedes earlier competing instructions; [prior detailed roadmap](https://github.com/Sudo-RR/Physlib-knowledge-graph/blob/2c12d5d21022a09fe9ff50e85195958e8adea569/docs/ART-ROADMAP.md) preserves design history and measurements.
 
 ## Art brief
-Dense, coherent retro-futuristic metropolis at dusk; architecture and source geography stay intact. District hue identifies physics; signature geometry identifies inferred role. No colour implies proof or review status. No underground Mathlib, geographic labels, invented edges or semantic scenery. Prefer clear architecture to overlaid clutter.
+Dense, coherent retro-futuristic metropolis at dusk; preserve source geography and show the mathematical role on each tower. District hue identifies physics; signature geometry identifies inferred role. No colour implies proof or review status. No underground Mathlib, geographic labels, invented edges or semantic scenery. Prefer clear architecture to overlaid clutter.
+
+## A4 design pass · issue #70
+
+Use the Physlib slate, navy, Cherenkov blue and chalk palette at dusk. The original instanced kit in `site/geneva-expo.js` adds orbital observatories and tiered galleries to civic parcels. Structural fins, stepped cornices, projecting decks and entrance canopies distinguish the occupied skyline. Preserve existing imported walls and notices. Decoration has no mathematical meaning.
+
+The Districts menu names each subject and library. The keys visit the nearest matching borough. Pinch and wheel zoom stay anchored to the pointer on the ground plane. Search Enter opens the best displayed match. Flights take 360 ms and are interruptible. Pause or reduced motion jumps directly. Library and large district labels take priority where text would overlap. Overview restores the full skyline.
+
+Run the browser checks in [Development](DEVELOPMENT.md) and compare the same viewports with commit `4dbe076`. Record device and renderer alongside timing. For rollback revert the A4 commit and republish with the usual source and companion checks. Maintainer visual review remains open.
 
 ## A0 — Baseline and measurement
 #66. Review exact production evidence in Handover; use actual matched screenshots and viewport/DPR/renderer/triangle/draw-call measurements. Software Chromium is not hardware FPS. Human review #70 still open.
@@ -20,7 +28,7 @@ Dense, coherent retro-futuristic metropolis at dusk; architecture and source geo
 ## A2.2 — Top-down city geometry and irregular boroughs
 #83. North-up SVG from actual footprints and exclusive buffered occupied parcels; same identity and colour as 3D. Water and streets remain navigable.
 ## A2.3 — District clearance and utility legibility
-#93. Presentation-only footprint scale .76 near district boundaries and .84 elsewhere; stations .84. Preserve canonical locations, heights and IDs. Remove boundary infill, borough buffer 10. Local continuous cyan utility strips represent recorded direct module imports.
+#93. A4 uses a presentation-only footprint scale of .92 near district boundaries and .99 elsewhere, with stations at .96. The largest 1.10× projecting decks fit inside the original 0.82 × 0.80 cell allocation. Preserve canonical locations, heights and IDs. Remove boundary infill, borough buffer 10. Local continuous cyan utility strips represent recorded direct module imports.
 ## A2.4 — Nighttime terrain and flowing rivers
 #91. Original dark procedural paving, width-aware road joins, warm curb accents and dark vegetation. Static river base plus directional stylised ripples in existing overlay; approximate depth proxies, no hydraulic simulation or true reflections. No changed road layout.
 

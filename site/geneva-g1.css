@@ -789,7 +789,7 @@ main {
   overflow: auto;
   margin-top: 5px;
 }
-#districtKey span {
+#districtKey button {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -829,7 +829,7 @@ main {
   max-height: 190px;
   overflow: auto;
 }
-#mapDistrictLegend span {
+#mapDistrictLegend button {
   display: flex;
   align-items: center;
   gap: 5px;
@@ -1247,4 +1247,31 @@ header nav a:hover {
     flex-grow: 0;
     min-height: 34px;
   }
+}
+
+#jumpDistrict {
+  flex: 0 0 100px;
+  width: 105px;
+  min-height: 32px;
+  padding: 4px 8px;
+  background: #0b1420ee;
+  color: #a9d0f8;
+  border: 1px solid #586271;
+  border-radius: 6px;
+  font: 500 13px Geist, sans-serif;
+}
+#mapDistrictLegend button, #districtKey button {
+  padding: 5px;
+  text-align: left;
+  background: #0f2547;
+  border: 1px solid #243245;
+  color: #e9edf2;
+  overflow-wrap: anywhere;
+  font: 500 12px Geist, sans-serif;
+}
+#mapDistrictLegend button:hover, #districtKey button:hover {
+  border-color: #6fb7ff;
+}
+@media (max-width: 850px) {
+  #jumpDistrict { flex: 1 0 90px; min-width: 0; }
 }

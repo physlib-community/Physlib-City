@@ -37,7 +37,7 @@ try {
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     const overflow = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('header a,.controls button:not([hidden]),#quickSearch'))
+      Array.from(document.querySelectorAll('header a,.controls button:not([hidden]),#quickSearch,#jumpDistrict'))
         .filter((el) => {
           const r = el.getBoundingClientRect();
           return r.width < 1 || r.left < -1 || r.right > innerWidth + 1;
@@ -46,8 +46,19 @@ try {
     );
     assert.deepEqual(overflow, [], 'Off-screen controls at ' + width + ': ' + overflow);
   }
+  const map = page.locator('#map svg').first();
+  const original = await map.getAttribute('viewBox');
+  await page.locator('#jumpDistrict').selectOption('0');
+  assert.notEqual(await map.getAttribute('viewBox'), original);
+  assert.equal(await page.locator('#jumpDistrict').inputValue(), '');
+  await page.locator('#resetView').click();
+  assert.equal(await map.getAttribute('viewBox'), original);
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('#quickSearch').fill('HamiltonianMechanics');
   await page.locator('#sourceList button').filter({ hasText: 'HamiltonianMechanics' }).first().waitFor();
+  await page.locator('#quickSearch').press('Enter');
+  assert(new URL(page.url()).searchParams.get('complex')?.includes('HamiltonianMechanics'));
+  assert(await page.locator('#citySidebar').isHidden());
   console.log(name + ' passed retry, fallback, fonts, responsive controls and search');
 } finally {
   await browser.close();

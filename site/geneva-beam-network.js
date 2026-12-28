@@ -60,14 +60,14 @@ export function createBeamNetwork(rows,{selected=false,outline=()=>null}={}){
  function vertex(point,dir,s,d,p,color,k,w,isUtility){position.push(...point.toArray());tangent.push(...dir.toArray());side.push(s);distance.push(d);phase.push(p);tint.push(color.r,color.g,color.b);strength.push(k);width.push(w);utility.push(isUtility?1:0);}
  for(const row of [...rows.filter(r=>!r.utility),...rows.filter(r=>r.utility)]){
   const curve=beamCurve(row,{outline}),points=curve.getSpacedPoints(segments),length=curve.getLength(),p=seed(row.id||''),startColor=new THREE.Color(row.aggregate?'#e0edf5':channels[row.key==='both'?'out':row.key]),endColor=new THREE.Color(row.aggregate?'#e0edf5':channels[row.key==='both'?'in':row.key]),base=position.length/3;
-  const k=row.utility?(row.focused?1:.78):row.aggregate?.46:row.focused?1:.46;
+  const k=row.utility?(row.focused?1:.78):row.aggregate?.46:row.focused?1:.32;
   const dirs=points.map((point,i)=>points[Math.min(segments,i+1)].clone().sub(points[Math.max(0,i-1)]).normalize());
   if(row.utility){
    for(let i=0;i<=segments;i++){const color=startColor.clone().lerp(endColor,i/segments);for(const sign of [-1,1])vertex(points[i],dirs[i],sign,i/segments*length,p,color,k,row.focused?7.5:5.7,true);if(i<segments){const j=base+i*2;indices.push(j,j+1,j+2,j+1,j+3,j+2);}}
   }else{
    // Four actual world-space faces, each with transverse coordinate for
    // dark structural rails and coloured glazing. No billboard extrusion.
-   const halfW=row.aggregate?Math.min(2.1,.8+.18*Math.log2(1+row.members.length)):row.focused?1.55:1.05,halfH=row.aggregate?.7:row.focused?1.15:.80;
+   const halfW=row.aggregate?Math.min(2.1,.8+.18*Math.log2(1+row.members.length)):row.focused?1.55:.60,halfH=row.aggregate?.7:row.focused?1.15:.48;
    for(let i=0;i<=segments;i++){
     const d=dirs[i],right=new THREE.Vector3(-d.z,0,d.x).normalize();if(right.lengthSq()<1e-8)right.set(1,0,0);
     const up=new THREE.Vector3().crossVectors(right,d).normalize();if(up.y<0)up.negate();

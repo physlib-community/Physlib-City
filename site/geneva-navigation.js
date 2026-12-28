@@ -11,3 +11,15 @@ export function navigationDelta(keys,view,yaw,zoom,seconds){
  return {dx:(x*Math.cos(a)+z*Math.sin(a))*speed,dz:(-x*Math.sin(a)+z*Math.cos(a))*speed,rotation,factor:Math.exp(exponent)};
 }
 export function normalizeYaw(yaw){return Math.atan2(Math.sin(yaw),Math.cos(yaw));}
+
+// Offset the camera by the change in world coordinates under a pointer.
+// The north-up map has no pitch or yaw. The city has a fixed oblique pitch.
+export function anchorShift(dx, dy, unitsPerPixel, before, after, yaw, city) {
+  const scale = unitsPerPixel * (1 / before - 1 / after);
+  const x = dx * scale, z = dy * scale / (city ? Math.sin(Math.PI * .19) : 1);
+  const angle = city ? yaw : 0;
+  return {
+    x: x * Math.cos(angle) + z * Math.sin(angle),
+    z: z * Math.cos(angle) - x * Math.sin(angle),
+  };
+}

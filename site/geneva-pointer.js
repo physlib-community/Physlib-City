@@ -37,7 +37,10 @@ export function installPointerControls(changeZoom, target, move, orbit = null) {
     pointers.set(e.pointerId, { ...old, x: e.clientX, y: e.clientY });
     if (pointers.size >= 2) {
       const next = distance();
-      if (previousDistance > 0 && next > 0) changeZoom(next / previousDistance);
+      if (previousDistance > 0 && next > 0) {
+        const [a,b] = pointers.values();
+        changeZoom(next / previousDistance, (a.x + b.x) / 2, (a.y + b.y) / 2);
+      }
       previousDistance = next;
       return;
     }

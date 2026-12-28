@@ -9,11 +9,11 @@ export function renderScale(quality,dpr,width,height,deviceLimit=Infinity){
  return Math.min(Math.max(.5,Math.min(target,Math.sqrt(p.budget/Math.max(1,width*height)))),deviceLimit/Math.max(1,width,height));
 }
 const PALETTES=[
- {frame:'#c1c7c8',glass:'#526e80',bottom:'#263b49',reflect:'#b6cdd8',trim:'#8b9b9e'},
- {frame:'#c8b6a1',glass:'#526b72',bottom:'#263b44',reflect:'#c6d3d3',trim:'#998b7c'},
- {frame:'#81929a',glass:'#4f788b',bottom:'#213944',reflect:'#b8dbe6',trim:'#526971'},
- {frame:'#d3cec2',glass:'#61788a',bottom:'#2c404d',reflect:'#cfdee6',trim:'#a7a49d'},
- {frame:'#aab8b5',glass:'#4e716f',bottom:'#263d42',reflect:'#bddbd6',trim:'#758c8a'}
+ {frame:'#c1c7c8',glass:'#1f4da3',bottom:'#0f2547',reflect:'#b6cdd8',trim:'#8b9b9e'},
+ {frame:'#e9edf2',glass:'#173a7c',bottom:'#0b1420',reflect:'#c6d3d3',trim:'#998b7c'},
+ {frame:'#81929a',glass:'#1a9bb5',bottom:'#213944',reflect:'#b8dbe6',trim:'#526971'},
+ {frame:'#d3cec2',glass:'#2b6fdc',bottom:'#2c404d',reflect:'#cfdee6',trim:'#a7a49d'},
+ {frame:'#aab8b5',glass:'#1f4da3',bottom:'#263d42',reflect:'#bddbd6',trim:'#758c8a'}
 ];
 const SIZE=2048;
 function makeCanvas(w=SIZE,h=SIZE){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
@@ -73,8 +73,8 @@ export function applyFacadeProjection(material,{role=null,tint=null}={}){
     .replace('totalEmissiveRadiance*=1.0-vArchitectRoof;',`totalEmissiveRadiance*=1.0-vArchitectRoof;
      float roleLight=roleSignature(clamp(vRoleCoord,0.0,1.0),${Number(role).toFixed(1)})*(1.0-vArchitectRoof);
      // Darken competing windows; the large uninterrupted strokes dominate.
-     diffuseColor.rgb*=mix(.34,.60,roleLight);
-     totalEmissiveRadiance=totalEmissiveRadiance*.16+mix(uRoleTint,vec3(1.0),.18)*roleLight*1.85;`);
+     diffuseColor.rgb*=mix(.73,.90,roleLight);
+     totalEmissiveRadiance=totalEmissiveRadiance*.38+mix(uRoleTint,vec3(1.0),.18)*roleLight*1.85;`);
   }
  };
  material.customProgramCacheKey=()=>role===null?'physlib-architectural-facade-v1':'physlib-role-facade-v2-'+role;
