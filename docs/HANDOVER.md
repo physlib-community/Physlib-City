@@ -12,8 +12,8 @@ Separately confirmed on 10 December 2026: the [PhysRAG headless artifact handove
 
 | Field | Verified value |
 |---|---|
-| Application revision | [2c12d5d](https://github.com/Sudo-RR/Physlib-knowledge-graph/commit/2c12d5d21022a09fe9ff50e85195958e8adea569) |
-| Production run | [45820966954](https://github.com/Sudo-RR/Physlib-knowledge-graph/actions/runs/45820966954) |
+| Application revision | [2c12d5d](https://github.com/physlib-community/Physlib-City/commit/2c12d5d21022a09fe9ff50e85195958e8adea569) |
+| Production run | [45820966954](https://github.com/physlib-community/Physlib-City/actions/runs/45820966954) |
 | Build / deploy | Both succeeded, deploy-pages executed |
 | Unit tests | 182/182 passed |
 | Browser | All eight packaged Chromium phases passed, including map text drag and native declaration navigation |
@@ -21,7 +21,7 @@ Separately confirmed on 10 December 2026: the [PhysRAG headless artifact handove
 | Mathlib | `fc4f59e577feb1a4956671bc04ac18aaaf8cd842` |
 | Lean | `leanprover/lean4:v4.36.0` |
 | Result-graph extractor | `2ee55ff6e521eabe71ecddac797e12f64448a5b6` |
-| Extraction | [45810885731](https://github.com/Sudo-RR/Physlib-knowledge-graph/actions/runs/45810885731) |
+| Extraction | [45810885731](https://github.com/physlib-community/Physlib-City/actions/runs/45810885731) |
 
 The counts below describe that exact snapshot, not a promise about future upstream heads.
 
@@ -62,4 +62,4 @@ Measured review rendering: 1440×864 CSS workspace (96% of 1440×900 viewport), 
 K0 #85 canonical typed data schema, K1 #86 revision-aware ingestion, K2 #78 exact references, K3 #87 analytics, K4 #88 query-driven Macro/Meso/Micro, K5 #89 reconciliation, K6 #71–74 initiatives and K7 #76 retrieval/agents. PaperView exchange #75 is a proposed collaboration boundary; no integration or agreement implied. #77 evidence and #80 release reliability are cross-cutting; #79 usability remains open.
 
 ## Historical evidence and maintenance
-This handover supersedes the append-only earlier handover and obsolete milestones. [Exact pre-cleanup revision](https://github.com/Sudo-RR/Physlib-knowledge-graph/tree/2c12d5d21022a09fe9ff50e85195958e8adea569) preserves them, including [old handover](https://github.com/Sudo-RR/Physlib-knowledge-graph/blob/2c12d5d21022a09fe9ff50e85195958e8adea569/docs/HANDOVER.md), [branch audit](https://github.com/Sudo-RR/Physlib-knowledge-graph/blob/2c12d5d21022a09fe9ff50e85195958e8adea569/docs/BRANCH-AUDIT-20261125.md) and [historical screenshots/benchmarks](https://github.com/Sudo-RR/Physlib-knowledge-graph/tree/2c12d5d21022a09fe9ff50e85195958e8adea569/docs/screenshots). Cleanup #97 is scoped to documentation, local preview ergonomics and retired maintenance; the verified application baseline is unchanged. A new build of the cleanup commit must pass before calling that commit deployed.
+This handover supersedes the append-only earlier handover and obsolete milestones. [Exact pre-cleanup revision](https://github.com/physlib-community/Physlib-City/tree/2c12d5d21022a09fe9ff50e85195958e8adea569) preserves them, including [old handover](https://github.com/physlib-community/Physlib-City/blob/2c12d5d21022a09fe9ff50e85195958e8adea569/docs/HANDOVER.md), [branch audit](https://github.com/physlib-community/Physlib-City/blob/2c12d5d21022a09fe9ff50e85195958e8adea569/docs/BRANCH-AUDIT-20261125.md) and [historical screenshots/benchmarks](https://github.com/physlib-community/Physlib-City/tree/2c12d5d21022a09fe9ff50e85195958e8adea569/docs/screenshots). Cleanup #97 is scoped to documentation, local preview ergonomics and retired maintenance; the verified application baseline is unchanged. A new build of the cleanup commit must pass before calling that commit deployed.

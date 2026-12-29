@@ -1,6 +1,6 @@
 # Physlib City
 
-**[Explore the live city](https://physlib-community.github.io/Physlib-City/)** · [Current release and handover](docs/HANDOVER.md) · [Issues](https://github.com/Sudo-RR/Physlib-knowledge-graph/issues) · [Builds](https://github.com/Sudo-RR/Physlib-knowledge-graph/actions)
+**[Explore the live city](https://physlib-community.github.io/Physlib-City/)** · [Current release and handover](docs/HANDOVER.md) · [Issues](https://github.com/physlib-community/Physlib-City/issues) · [Builds](https://github.com/physlib-community/Physlib-City/actions)
 
 An independent, source-linked visualisation and contributor interface for [PhysLib](https://github.com/leanprover-community/physlib). Explore formalised physics as a Geneva-inspired city: districts represent physics subjects, complexes group related source modules, buildings represent inferred mathematical roles, and connections represent recorded dependencies. The city is a read-only companion to the existing upstream project, not an official replacement or proof certification system.
 
@@ -52,4 +52,4 @@ WASD moves; arrows rotate/zoom in 3D and pan on the map. Drag pans, right/Shift-
 
 ## Contributor boundaries
 
-Keep source identities, revision provenance and evidence semantics separate from art. No upstream writes or private correspondence. Read [third-party asset notices](THIRD_PARTY_ASSETS.md); the project uses [Apache 2.0](LICENSE.txt). Preserve all third-party notices. Historical designs and benchmark evidence are preserved at the [pre-handover commit](https://github.com/Sudo-RR/Physlib-knowledge-graph/tree/2c12d5d21022a09fe9ff50e85195958e8adea569); they are not current instructions.
+Keep source identities, revision provenance and evidence semantics separate from art. No upstream writes or private correspondence. Read [third-party asset notices](THIRD_PARTY_ASSETS.md); the project uses [Apache 2.0](LICENSE.txt). Preserve all third-party notices. Historical designs and benchmark evidence are preserved at the [pre-handover commit](https://github.com/physlib-community/Physlib-City/tree/2c12d5d21022a09fe9ff50e85195958e8adea569); they are not current instructions.
