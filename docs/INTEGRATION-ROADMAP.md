@@ -2,7 +2,7 @@
 
 Status: 26 November 2026. Independent of [Art roadmap](ART-ROADMAP.md). The mission is an evidence-backed, non-invasive contributor interface that progresses from existing mathematical infrastructure to reviewable formalisation initiatives. It does not replace PhysLib's existing review or API-map culture.
 
-Execution tracker: [Integration epic #65](https://github.com/Sudo-RR/Physlib-knowledge-graph/issues/65) · [Issue-to-spec mapping](BACKLOG.md). I1a #71, I1b #72, I1c #73; I2 #74, I3 #75, I4 #76. Cross-cutting #77–#80.
+Execution tracker: [Integration epic #65](https://github.com/physlib-community/Physlib-City/issues/65) · [Issue-to-spec mapping](BACKLOG.md). I1a #71, I1b #72, I1c #73; I2 #74, I3 #75, I4 #76. Cross-cutting #77–#80.
 
 ## Current development direction — K0–K7
 The [queryable mathematical knowledge-base specification](KNOWLEDGE-BASE.md) defines the next integration sequence. One canonical typed, revision-aware data model, SQLite-first ingestion, deterministic query/analytics, Macro/Meso/Micro city interfaces, claim reconciliation and subsequent initiatives/agents. K0 #85, K1 #86, K2 #78, K3 #87, K4 #88, K5 #89, K6 #71–74 and K7 #76 (see [mapped backlog](BACKLOG.md)). Existing I1–I4 requirements remain; K6/K7 consolidate rather than replace them. Start K0 and freshness/evidence work now; I1a schema may proceed alongside K0. Keep the approved art architecture unchanged.

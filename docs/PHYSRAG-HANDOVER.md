@@ -17,9 +17,9 @@ Environment IDs are SHA-256 over UTF-8 canonical JSON: recursively sorted object
 
 ## Download and status
 
-The `Mathlib City backend` workflow publishes immutable [GitHub Releases](https://github.com/Sudo-RR/Physlib-knowledge-graph/releases). Frozen tags are `city-frozen-v1-m<FULL_MATHLIB_SHA>-p<FULL_PHYSLIB_SHA>`. Each release contains two tar.gz libraries, per-archive checksums, receipts, `bundle.json`, worker image IDs and `SHA256SUMS`. No `--clobber`, mutable latest asset or frozen-release cleanup is used. Routine weekly head snapshots use `city-upstream-*`; historical runs use `city-historical-*`. Change artifact version to publish a corrected export without replacing history.
+The `Mathlib City backend` workflow publishes immutable [GitHub Releases](https://github.com/physlib-community/Physlib-City/releases). Frozen tags are `city-frozen-v1-m<FULL_MATHLIB_SHA>-p<FULL_PHYSLIB_SHA>`. Each release contains two tar.gz libraries, per-archive checksums, receipts, `bundle.json`, worker image IDs and `SHA256SUMS`. No `--clobber`, mutable latest asset or frozen-release cleanup is used. Routine weekly head snapshots use `city-upstream-*`; historical runs use `city-historical-*`. Change artifact version to publish a corrected export without replacing history.
 
-Published and download-verified on 10 December 2026: [frozen v1 release](https://github.com/Sudo-RR/Physlib-knowledge-graph/releases/tag/city-frozen-v1-me97ceade1435e4c0bcdcc604f771a524fa375b94-p22985cd1281c320ebf6a3dc30a2032c5b55ae83d). Download both library archives, `bundle.json` and `SHA256SUMS` there. Each library includes its upstream license, schema and Python reader. All published checksum entries were verified after download; the Mathlib archive came from the matching Actions artifact and matched the release checksum exactly. No frozen-index join coverage is claimed; see the separate blocker below.
+Published and download-verified on 10 December 2026: [frozen v1 release](https://github.com/physlib-community/Physlib-City/releases/tag/city-frozen-v1-me97ceade1435e4c0bcdcc604f771a524fa375b94-p22985cd1281c320ebf6a3dc30a2032c5b55ae83d). Download both library archives, `bundle.json` and `SHA256SUMS` there. Each library includes its upstream license, schema and Python reader. All published checksum entries were verified after download; the Mathlib archive came from the matching Actions artifact and matched the release checksum exactly. No frozen-index join coverage is claimed; see the separate blocker below.
 
 ## Optional PhyslibFrontier library
 
@@ -31,7 +31,7 @@ Not measured yet: no Frontier extraction has run.
 
 ## Measured frozen extraction
 
-[Run 48611496467](https://github.com/Sudo-RR/Physlib-knowledge-graph/actions/runs/48611496467) uses City commit `2b28ca2437f8d7aae920301932479a55cb9d5a09`. Both library builds, full extraction, offline validation, packaging, upload and the separate release publisher succeeded. Mathlib job: 17m7s; Physlib job: 1h3m47s; publisher: 59s. The earlier verified Mathlib `56a005855ea17e0b0958f73ec801ae140b0a1679` snapshot and its running backend were preserved.
+[Run 48611496467](https://github.com/physlib-community/Physlib-City/actions/runs/48611496467) uses City commit `2b28ca2437f8d7aae920301932479a55cb9d5a09`. Both library builds, full extraction, offline validation, packaging, upload and the separate release publisher succeeded. Mathlib job: 17m7s; Physlib job: 1h3m47s; publisher: 59s. The earlier verified Mathlib `56a005855ea17e0b0958f73ec801ae140b0a1679` snapshot and its running backend were preserved.
 
 | Measurement | Mathlib | Physlib |
 | --- | ---: | ---: |
